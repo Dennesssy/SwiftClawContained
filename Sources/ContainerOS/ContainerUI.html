@@ -1,0 +1,3881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>macOS SwiftUI Project Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+    <style>
+        /* SwiftUI-inspired Variables */
+        :root {
+            /* Light Mode Colors */
+            --background-primary: #f5f5f7;
+            --background-secondary: #ffffff;
+            --background-tertiary: #f2f2f7;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --accent-blue: #0071e3;
+            --accent-blue-lighten: #0077ed;
+            --accent-green: #34c759;
+            --accent-orange: #ff9500;
+            --accent-purple: #5e5ce6;
+            --accent-red: #ff3b30;
+            --accent-yellow: #ffcc00;
+            --divider-color: rgba(60, 60, 67, 0.15);
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            /* Component Styling */
+            --card-radius: 10px;
+            --button-radius: 8px;
+            --small-radius: 6px;
+            --sidebar-width: 240px;
+            --topbar-height: 60px;
+            --animation-speed: 0.2s;
+            --panel-animation: 0.45s;
+            --animation-delay-step: 60ms;
+            --default-shadow: 0 2px 10px var(--shadow-color);
+            --hover-shadow: 0 5px 15px var(--shadow-color);
+            --sidebar-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            /* Material Blur */
+            --backdrop-filter: saturate(180%) blur(20px);
+            --toolbar-opacity: 0.8;
+            /* SwiftUI-like Spacing */
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --spacing-xl: 32px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --background-primary: #1d1d1f;
+                --background-secondary: #2d2d2f;
+                --background-tertiary: #3d3d3f;
+                --text-primary: #f5f5f7;
+                --text-secondary: #aeaeb2;
+                --divider-color: rgba(235, 235, 245, 0.15);
+                --shadow-color: rgba(0, 0, 0, 0.3);
+            }
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+        }
+        body {
+            background-color: var(--background-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.5;
+            overflow-x: hidden;
+            position: relative;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: radial-gradient(circle at 20% 20%, rgba(0, 113, 227, 0.08), transparent 45%),
+                radial-gradient(circle at 80% 0%, rgba(94, 92, 230, 0.12), transparent 40%);
+        }
+        /* MacOS-style Window Frame */
+        .window-frame {
+            background-color: var(--background-secondary);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 40px);
+            margin: 20px;
+            overflow: hidden;
+            position: relative;
+            animation: floatUp 0.6s ease-out;
+        }
+        /* Toolbar Section */
+        .window-toolbar {
+            height: var(--topbar-height);
+            background-color: rgba(var(--background-secondary), var(--toolbar-opacity));
+            backdrop-filter: var(--backdrop-filter);
+            -webkit-backdrop-filter: var(--backdrop-filter);
+            border-bottom: 1px solid var(--divider-color);
+            display: flex;
+            align-items: center;
+            padding: 0 var(--spacing-md);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .window-controls {
+            display: flex;
+            gap: 8px;
+            margin-right: var(--spacing-md);
+        }
+        .window-control {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .window-close {
+            background-color: #ff5f57;
+        }
+        .window-minimize {
+            background-color: #ffbd2e;
+        }
+        .window-maximize {
+            background-color: #28c940;
+        }
+        .toolbar-title {
+            font-weight: 600;
+            font-size: 14px;
+            flex: 1;
+            text-align: center;
+        }
+        .toolbar-actions {
+            display: flex;
+            gap: var(--spacing-sm);
+        }
+        /* Main Content Area */
+        .window-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--background-tertiary);
+            border-right: 1px solid var(--divider-color);
+            padding: var(--spacing-md) 0;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .sidebar-section {
+            margin-bottom: var(--spacing-lg);
+        }
+        .sidebar-header {
+            padding: 0 var(--spacing-md);
+            margin-bottom: var(--spacing-sm);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+        }
+        .sidebar-menu {
+            list-style: none;
+        }
+        .sidebar-subsection {
+            margin-bottom: var(--spacing-sm);
+        }
+        .sidebar-subheader {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-secondary);
+            padding: 0 var(--spacing-md);
+            margin-bottom: 4px;
+        }
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            color: var(--text-primary);
+            text-decoration: none;
+            cursor: pointer;
+            border-radius: 6px;
+            margin: 2px var(--spacing-sm);
+            transition: background-color var(--animation-speed);
+        }
+        .sidebar-item:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        .sidebar-item.active {
+            background-color: rgba(var(--accent-blue), 0.1);
+            color: var(--accent-blue);
+        }
+        .sidebar-icon {
+            width: 20px;
+            margin-right: var(--spacing-sm);
+            text-align: center;
+            font-size: 16px;
+        }
+        .sidebar-item-counter {
+            margin-left: auto;
+            background-color: rgba(0, 0, 0, 0.1);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .sidebar-item-status {
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+        .sidebar-status-left {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            flex: 1;
+        }
+        .sidebar-status-left small {
+            display: block;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .sidebar-status-pill {
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background-color: rgba(255, 255, 255, 0.2);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .sidebar-status-pill:hover {
+            background-color: rgba(255, 255, 255, 0.35);
+        }
+        /* Main Panel */
+        .main-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+        }
+        /* Tab Bar (Secondary Navigation) */
+        .tab-bar {
+            display: flex;
+            margin-bottom: var(--spacing-md);
+            border-bottom: 1px solid var(--divider-color);
+        }
+        .tab-item {
+            padding: var(--spacing-sm) var(--spacing-md);
+            margin-right: var(--spacing-md);
+            color: var(--text-secondary);
+            cursor: pointer;
+            position: relative;
+            font-weight: 500;
+        }
+        .tab-item.active {
+            color: var(--accent-blue);
+        }
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--accent-blue);
+        }
+        /* Control Bar */
+        .control-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-md);
+            align-items: center;
+        }
+        .search-bar {
+            flex: 1;
+            max-width: 300px;
+            position: relative;
+        }
+        .search-bar input {
+            width: 100%;
+            padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) 30px;
+            border-radius: var(--small-radius);
+            border: 1px solid var(--divider-color);
+            background-color: var(--background-tertiary);
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        .search-bar i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+        .filter-group {
+            display: flex;
+            gap: var(--spacing-sm);
+        }
+        .filter-select {
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--small-radius);
+            border: 1px solid var(--divider-color);
+            background-color: var(--background-tertiary);
+            color: var(--text-primary);
+            font-size: 13px;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            padding-right: 28px;
+        }
+        .action-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--button-radius);
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all var(--animation-speed);
+            gap: var(--spacing-sm);
+            border: none;
+        }
+        .action-button.primary {
+            background-color: var(--accent-blue);
+            color: white;
+        }
+        .action-button.primary:hover {
+            background-color: var(--accent-blue-lighten);
+        }
+        .action-button.secondary {
+            background-color: var(--background-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--divider-color);
+        }
+        .action-button.secondary:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        /* Project Grid */
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+        /* Project Card (SwiftUI-like) */
+        .project-card {
+            background-color: var(--background-secondary);
+            border-radius: var(--card-radius);
+            overflow: hidden;
+            box-shadow: var(--default-shadow);
+            transition: all var(--animation-speed);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--divider-color);
+        }
+        .project-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--hover-shadow);
+        }
+        .project-header {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--divider-color);
+            position: relative;
+        }
+        .project-type-badge {
+            position: absolute;
+            right: var(--spacing-md);
+            top: var(--spacing-md);
+            padding: 4px 8px;
+            border-radius: 100px;
+            font-size: 11px;
+            font-weight: 500;
+            background-color: rgba(var(--accent-blue), 0.1);
+            color: var(--accent-blue);
+        }
+        .badge-swift {
+            background-color: rgba(255, 59, 48, 0.1);
+            color: #ff3b30;
+        }
+        .badge-react {
+            background-color: rgba(10, 132, 255, 0.1);
+            color: #0a84ff;
+        }
+        .badge-python {
+            background-color: rgba(52, 199, 89, 0.1);
+            color: #34c759;
+        }
+        .badge-electron {
+            background-color: rgba(94, 92, 230, 0.1);
+            color: #5e5ce6;
+        }
+        .project-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: var(--spacing-xs);
+            padding-right: 100px;
+        }
+        .project-body {
+            padding: var(--spacing-md);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .project-description {
+            margin-bottom: var(--spacing-md);
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .status-row {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-secondary);
+        }
+        .status-dot.active {
+            background-color: var(--accent-green);
+        }
+        .progress-container {
+            margin-bottom: var(--spacing-md);
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+        .progress-label {
+            font-weight: 500;
+        }
+        .progress-value {
+            color: var(--text-secondary);
+        }
+        .progress-bar {
+            height: 6px;
+            background-color: var(--background-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent-blue);
+            border-radius: 3px;
+            transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 0;
+        }
+        .xcode-progress .progress-fill {
+            background-color: #ff3b30;
+        }
+        .react-progress .progress-fill {
+            background-color: #0a84ff;
+        }
+        .python-progress .progress-fill {
+            background-color: #34c759;
+        }
+        .electron-progress .progress-fill {
+            background-color: #5e5ce6;
+        }
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-md);
+        }
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: var(--spacing-sm);
+            border-radius: var(--small-radius);
+            background-color: var(--background-tertiary);
+            min-width: 60px;
+        }
+        .stat-value {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .project-footer {
+            padding: var(--spacing-md);
+            border-top: 1px solid var(--divider-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .tags-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-bottom: var(--spacing-md);
+        }
+        .tag {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background-color: var(--background-tertiary);
+            color: var(--text-secondary);
+        }
+        .launch-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--accent-blue);
+            color: white;
+            border-radius: var(--button-radius);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--animation-speed);
+            gap: 6px;
+            text-decoration: none;
+        }
+        .launch-button:hover {
+            background-color: var(--accent-blue-lighten);
+        }
+        .deployment-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        /* SwiftUI-like Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 20px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--background-tertiary);
+            border-radius: 20px;
+            transition: .3s;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            border-radius: 50%;
+            transition: .3s;
+        }
+        input:checked + .toggle-slider {
+            background-color: var(--accent-green);
+        }
+        input:checked + .toggle-slider:before {
+            transform: translateX(16px);
+        }
+        /* Stats Cards */
+        .stats-section {
+            margin-bottom: var(--spacing-lg);
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: var(--spacing-md);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+        }
+        .stat-card {
+            background-color: var(--background-secondary);
+            border-radius: var(--card-radius);
+            padding: var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: var(--default-shadow);
+            border: 1px solid var(--divider-color);
+        }
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: var(--spacing-sm);
+            color: var(--accent-blue);
+        }
+        .stat-card-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .stat-card-label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-top: 4px;
+        }
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes floatUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes panelSlide {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes shimmerPulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        /* Responsive */
+        @media (max-width: 992px) {
+            .window-content {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                max-height: 200px;
+                border-right: none;
+                border-bottom: 1px solid var(--divider-color);
+            }
+            .sidebar-menu {
+                display: flex;
+                flex-wrap: wrap;
+            }
+            .sidebar-item {
+                width: auto;
+            }
+        }
+        @media (max-width: 768px) {
+            .window-frame {
+                margin: 10px;
+                height: calc(100vh - 20px);
+            }
+            .control-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: var(--spacing-sm);
+            }
+            .search-bar {
+                max-width: none;
+            }
+            .filter-group {
+                flex-wrap: wrap;
+            }
+            .project-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            background-color: var(--background-tertiary);
+            color: var(--text-primary);
+            text-align: center;
+            padding: 5px 10px;
+            border-radius: 6px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+            font-size: 12px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            pointer-events: none;
+        }
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        /* Activity Timeline Section */
+        .timeline-section {
+            margin-bottom: var(--spacing-lg);
+        }
+        .timeline-wrapper {
+            display: flex;
+            gap: var(--spacing-lg);
+        }
+        .timeline {
+            position: relative;
+            margin-left: 20px;
+            flex: 1;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: var(--divider-color);
+            transform: translateX(-50%);
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: var(--spacing-lg);
+            padding-bottom: var(--spacing-md);
+        }
+        .timeline-icon {
+            position: absolute;
+            left: -10px;
+            top: 0;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: var(--accent-blue);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+        .timeline-content {
+            background-color: var(--background-secondary);
+            border-radius: var(--card-radius);
+            padding: var(--spacing-md);
+            box-shadow: var(--default-shadow);
+            border: 1px solid var(--divider-color);
+        }
+        .timeline-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .timeline-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+        .timeline-description {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .timeline-scrubber {
+            position: relative;
+            width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .scrubber-track {
+            width: 6px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.15));
+            position: relative;
+            height: 240px;
+        }
+        .scrubber-thumb {
+            position: absolute;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.7);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.6);
+            cursor: grab;
+        }
+        .scrubber-thumb:active {
+            cursor: grabbing;
+        }
+        .scrubber-pill {
+            position: absolute;
+            left: 60px;
+            transform: translateY(-50%);
+            padding: 6px 14px;
+            background: rgba(255,255,255,0.75);
+            border-radius: 18px;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            color: var(--text-primary);
+            font-size: 12px;
+            border: 1px solid rgba(255,255,255,0.6);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 120px;
+        }
+        .scrubber-pill strong {
+            font-size: 13px;
+        }
+        /* Recent Documentation Section */
+        .docs-section {
+            margin-bottom: var(--spacing-lg);
+        }
+        .docs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+        }
+        .doc-card {
+            background-color: var(--background-secondary);
+            border-radius: var(--card-radius);
+            padding: var(--spacing-md);
+            display: flex;
+            align-items: center;
+            box-shadow: var(--default-shadow);
+            border: 1px solid var(--divider-color);
+            transition: all var(--animation-speed);
+        }
+        .doc-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--hover-shadow);
+        }
+        .doc-icon {
+            width: 32px;
+            height: 32px;
+            margin-right: var(--spacing-md);
+            color: var(--accent-blue);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(var(--accent-blue), 0.1);
+            border-radius: 8px;
+        }
+        .doc-info {
+            flex: 1;
+        }
+        .doc-title {
+            font-weight: 500;
+            margin-bottom: 2px;
+            font-size: 14px;
+        }
+        .doc-meta {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+        /* Systems & Workflow surfaces */
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            font-size: 11px;
+            border-radius: 999px;
+            background-color: rgba(0, 0, 0, 0.05);
+            color: var(--text-secondary);
+            gap: 6px;
+        }
+        .meta-pill.live {
+            background: linear-gradient(120deg, rgba(0, 113, 227, 0.12), rgba(52, 199, 89, 0.12));
+            animation: shimmerPulse 2.4s ease-in-out infinite;
+        }
+        .overview-grid,
+        .system-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+        .system-card {
+            background-color: var(--background-secondary);
+            border-radius: var(--card-radius);
+            padding: var(--spacing-md);
+            border: 1px solid var(--divider-color);
+            box-shadow: var(--default-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+            position: relative;
+        }
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: var(--spacing-md);
+        }
+        .scene-wrapper {
+            padding: var(--spacing-md);
+            border: 1px solid var(--divider-color);
+            border-radius: var(--card-radius);
+            background: rgba(255,255,255,0.85);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--spacing-md);
+        }
+        .scene-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: 6px;
+        }
+        .scene-description {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+        .scene-taglist {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .scene-taglist .tag {
+            background: rgba(0,0,0,0.05);
+        }
+        .scene-actions {
+            display: flex;
+            gap: var(--spacing-sm);
+            flex-wrap: wrap;
+            margin-top: var(--spacing-sm);
+        }
+        .provider-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--spacing-md);
+        }
+        .provider-card {
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .provider-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: var(--spacing-md);
+        }
+        .provider-title {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .provider-subtitle {
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .status-chip {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .status-chip.success { background: #e6f7ef; color: #16a34a; }
+        .status-chip.warning { background: #fff4e5; color: #f97316; }
+        .status-chip.danger { background: #ffe6e6; color: #ef4444; }
+        .provider-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .provider-metric-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .provider-metric-row strong {
+            font-size: 18px;
+            color: #111827;
+        }
+        .provider-progress {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+        .provider-progress .progress-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(135deg, #2563eb, #22d3ee);
+        }
+        .provider-footer {
+            display: flex;
+            gap: var(--spacing-sm);
+        }
+        .provider-footer .action-button {
+            flex: 1;
+            justify-content: center;
+        }
+        .provider-config {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #475569;
+            margin-top: 6px;
+        }
+        .provider-config a {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .agent-card {
+            border: 1px solid var(--divider-color);
+            border-radius: var(--card-radius);
+            background-color: var(--background-secondary);
+            box-shadow: var(--default-shadow);
+            padding: var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .agent-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--hover-shadow);
+        }
+        .agent-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 113, 227, 0.12);
+            color: var(--accent-blue);
+            font-weight: 600;
+            font-size: 18px;
+        }
+        .agent-card h3 {
+            font-size: 15px;
+            margin-bottom: 2px;
+        }
+        .agent-card p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .agent-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+            gap: var(--spacing-sm);
+        }
+        .agent-card-footer span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .agent-card .meta-pill {
+            font-size: 10px;
+            padding: 2px 8px;
+            background-color: rgba(0, 0, 0, 0.04);
+        }
+        .agent-language-chip {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background-color: rgba(94, 92, 230, 0.12);
+            color: #5e5ce6;
+        }
+        .system-card h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .system-card p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .system-card .tag-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .workflow-button {
+            align-self: flex-start;
+            margin-top: auto;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--divider-color);
+            background-color: var(--background-tertiary);
+        }
+        .workflow-button i {
+            font-size: 11px;
+        }
+        .system-subsection {
+            margin-bottom: var(--spacing-lg);
+        }
+        .system-subsection h2 {
+            font-size: 17px;
+            margin-bottom: var(--spacing-sm);
+        }
+        .placeholder-empty {
+            border: 1px dashed var(--divider-color);
+            border-radius: var(--card-radius);
+            padding: var(--spacing-lg);
+            text-align: center;
+            color: var(--text-secondary);
+            background: repeating-linear-gradient(45deg, rgba(0,0,0,0.02), rgba(0,0,0,0.02) 10px, transparent 10px, transparent 20px);
+        }
+        /* Command palette overlay */
+        .palette-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.35);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        .palette-overlay.active {
+            display: flex;
+        }
+        .palette-panel {
+            width: min(720px, 90vw);
+            max-height: 80vh;
+            background-color: var(--background-secondary);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            border: 1px solid var(--divider-color);
+            display: flex;
+            flex-direction: column;
+        }
+        .palette-header {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--divider-color);
+            display: flex;
+            gap: var(--spacing-sm);
+            align-items: center;
+        }
+        .palette-search {
+            flex: 1;
+            display: flex;
+            gap: var(--spacing-sm);
+            align-items: center;
+            background-color: var(--background-tertiary);
+            border-radius: var(--small-radius);
+            padding: 6px 10px;
+        }
+        .palette-search input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        .palette-body {
+            overflow-y: auto;
+            padding: var(--spacing-md);
+            display: grid;
+            gap: var(--spacing-sm);
+        }
+        .palette-item {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--small-radius);
+            border: 1px solid var(--divider-color);
+            cursor: pointer;
+            transition: background-color var(--animation-speed);
+        }
+        .palette-item:hover {
+            background-color: rgba(0,0,0,0.04);
+        }
+        .palette-item strong {
+            font-size: 13px;
+        }
+        .palette-item small {
+            color: var(--text-secondary);
+        }
+        .palette-kbd {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--divider-color);
+        }
+        /* System viewer (Finder-like) */
+        .system-viewer {
+            margin-top: var(--spacing-lg);
+            background-color: var(--background-secondary);
+            border-radius: var(--card-radius);
+            border: 1px solid var(--divider-color);
+            box-shadow: var(--default-shadow);
+        }
+        .viewer-header {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--divider-color);
+            align-items: center;
+        }
+        .viewer-header h3 {
+            margin: 0;
+            font-size: 16px;
+        }
+        .viewer-header p {
+            margin: 2px 0 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+        .viewer-view-toggle {
+            display: inline-flex;
+            background-color: var(--background-tertiary);
+            border-radius: 999px;
+            border: 1px solid var(--divider-color);
+            overflow: hidden;
+        }
+        .viewer-mode {
+            border: none;
+            background: transparent;
+            padding: 6px 14px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .viewer-mode.active {
+            background-color: rgba(0,0,0,0.05);
+            color: var(--text-primary);
+        }
+        .viewer-body {
+            padding: var(--spacing-md);
+            min-height: 220px;
+        }
+        .viewer-list,
+        .viewer-icons {
+            display: none;
+        }
+        .viewer-list.active,
+        .viewer-icons.active {
+            display: block;
+        }
+        .viewer-placeholder {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: var(--spacing-lg);
+            border: 1px dashed var(--divider-color);
+            border-radius: var(--card-radius);
+        }
+        .viewer-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .viewer-table th {
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-secondary);
+            padding-bottom: 8px;
+        }
+        .viewer-table td {
+            padding: 10px 0;
+            border-top: 1px solid var(--divider-color);
+            font-size: 13px;
+        }
+        .viewer-icons {
+            display: none;
+            gap: var(--spacing-md);
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        }
+        .viewer-icons.active {
+            display: grid;
+        }
+        .viewer-icon-card {
+            border: 1px solid var(--divider-color);
+            border-radius: var(--small-radius);
+            padding: var(--spacing-sm);
+            background-color: var(--background-tertiary);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+        }
+        .viewer-icon-card strong {
+            display: block;
+            font-size: 13px;
+        }
+        .viewer-icon-card small {
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+        .viewer-icon-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .viewer-selectable {
+            cursor: pointer;
+            border-radius: var(--small-radius);
+        }
+        .viewer-selectable.selected {
+            background-color: rgba(93, 121, 255, 0.08);
+        }
+        .context-menu {
+            position: fixed;
+            background: rgba(36, 36, 38, 0.92);
+            color: #fff;
+            border-radius: 12px;
+            padding: 4px;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.3);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            display: none;
+            flex-direction: column;
+            min-width: 180px;
+            z-index: 300;
+        }
+        .context-menu button {
+            border: none;
+            background: transparent;
+            text-align: left;
+            color: inherit;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .context-menu button:hover {
+            background-color: rgba(255,255,255,0.12);
+        }
+        .context-menu-divider {
+            height: 1px;
+            margin: 4px 0;
+            background-color: rgba(255,255,255,0.15);
+        }
+        /* System info bar */
+        .system-info-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--spacing-md);
+            padding: 4px var(--spacing-lg);
+            background: rgba(0, 0, 0, 0.04);
+            border-top: 1px solid rgba(0,0,0,0.06);
+            color: var(--text-secondary);
+            font-size: 11px;
+            flex-wrap: nowrap;
+            min-height: 28px;
+        }
+        .system-info-section {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            flex-shrink: 0;
+        }
+        .status-stack {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(0,0,0,0.08);
+            background-color: rgba(255,255,255,0.4);
+            color: var(--text-primary);
+            font-weight: 500;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+            cursor: pointer;
+            font-size: 11px;
+        }
+        @media (prefers-color-scheme: dark) {
+            .status-pill {
+                background-color: rgba(255,255,255,0.08);
+                border-color: rgba(255,255,255,0.08);
+                color: var(--text-secondary);
+            }
+        }
+        .status-pill i {
+            font-size: 12px;
+        }
+        .log-pill {
+            background: linear-gradient(120deg, rgba(0,122,255,0.2), rgba(88,86,214,0.2));
+            border-color: rgba(0,122,255,0.3);
+        }
+        .net-speed {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .net-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background-color: rgba(0,0,0,0.04);
+        }
+        .net-indicator.up {
+            color: #34c759;
+        }
+        .net-indicator.down {
+            color: #ff453a;
+        }
+        .net-indicator.alert {
+            background-color: rgba(255,69,58,0.12);
+        }
+        .metric-stack {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            flex: 1;
+            min-width: 0;
+        }
+        .system-metric {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .system-metric::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: rgba(0,0,0,0.2);
+        }
+        .system-metric.alert::before {
+            background-color: var(--accent-red);
+        }
+        .metric-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .metric-value {
+            font-size: 12px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .system-alerts,
+        .alert-chip,
+        .alert-chips {
+            display: none;
+        }
+        .deployment-section {
+            margin-top: var(--spacing-lg);
+        }
+        .deployment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: var(--spacing-md);
+        }
+        .deployment-card {
+            border: 1px solid var(--divider-color);
+            border-radius: var(--card-radius);
+            padding: var(--spacing-md);
+            background-color: var(--background-secondary);
+            box-shadow: var(--default-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+        .deployment-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+        .provider-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 16px;
+        }
+        .provider-icon.cloudflare { background: linear-gradient(135deg, #f97316, #febc2e); }
+        .provider-icon.oracle { background: linear-gradient(135deg, #ff3b30, #ff6a6a); }
+        .provider-icon.vercel { background: linear-gradient(135deg, #111, #444); }
+        .provider-icon.convex { background: linear-gradient(135deg, #0f62ff, #4da0ff); }
+        .provider-icon.workos { background: linear-gradient(135deg, #6c2bd9, #b38bff); }
+        .deployment-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .deployment-meta span {
+            padding: 2px 8px;
+            border-radius: 999px;
+            background-color: rgba(0,0,0,0.04);
+        }
+        .deployment-actions {
+            display: flex;
+            gap: var(--spacing-sm);
+            flex-wrap: wrap;
+        }
+        .quick-view-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 999px;
+            border: 1px solid var(--divider-color);
+            background-color: var(--background-tertiary);
+            cursor: pointer;
+            transition: background-color var(--animation-speed);
+        }
+        .quick-view-button i {
+            font-size: 12px;
+        }
+        .quick-view-button:hover {
+            background-color: rgba(0,0,0,0.05);
+        }
+        .provider-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .icon-rose { color: #ff3b30 !important; }
+        .icon-sky { color: #0a84ff !important; }
+        .icon-mint { color: #34c759 !important; }
+        .icon-orange { color: #ff9500 !important; }
+        .icon-purple { color: #5e5ce6 !important; }
+        .icon-slate { color: #5856d6 !important; }
+        .icon-teal { color: #30b0c7 !important; }
+        .icon-gold { color: #ffcc00 !important; }
+        /* Status badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 100px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-top: var(--spacing-xs);
+        }
+        .status-active {
+            background-color: rgba(52, 199, 89, 0.1);
+            color: var(--accent-green);
+        }
+        .status-planned {
+            background-color: rgba(0, 122, 255, 0.1);
+            color: var(--accent-blue);
+        }
+        .status-completed {
+            background-color: rgba(88, 86, 214, 0.1);
+            color: #5856d6;
+        }
+        /* Tab Panel (Active/Visible state) */
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+            animation: panelSlide var(--panel-animation) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        [data-animate] {
+            opacity: 0;
+            transform: translate3d(0, 16px, 0);
+            transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease;
+            transition-delay: var(--animate-delay, 0ms);
+        }
+        [data-animate="slide"] {
+            transform: translate3d(-20px, 0, 0);
+        }
+        [data-animate="scale"] {
+            transform: scale(0.96);
+        }
+        [data-animate].is-visible {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            [data-animate] {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none;
+            }
+            .window-frame,
+            .tab-panel.active {
+                animation: none !important;
+            }
+        }
+        /* Custom Scrollbar for macOS style */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="window-frame">
+        <!-- Window Toolbar -->
+        <div class="window-toolbar">
+            <div class="window-controls">
+                <div class="window-control window-close"></div>
+                <div class="window-control window-minimize"></div>
+                <div class="window-control window-maximize"></div>
+            </div>
+            <div class="toolbar-title">Project Dashboard</div>
+            <div class="toolbar-actions">
+                <button class="action-button secondary" id="palette-toggle" title="Command Palette (⌘K)">
+                    <i class="fas fa-bolt icon-sky"></i>
+                </button>
+                <button class="action-button secondary">
+                    <i class="fas fa-history icon-slate"></i>
+                </button>
+                <button class="action-button secondary">
+                    <i class="fas fa-gear icon-orange"></i>
+                </button>
+                <!-- Finder-style alert toolbar placeholder: future alert chips/actions will mount here -->
+            </div>
+        </div>
+        <!-- Main Content -->
+        <div class="window-content">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3 class="sidebar-header">Browse</h3>
+                    <ul class="sidebar-menu">
+                        <li class="sidebar-item active" data-tab="projects" data-filter="all" data-scroll="#projects-info-bar">
+                            <i class="fas fa-th-large sidebar-icon icon-sky"></i>
+                            <span>All Projects</span>
+                            <span class="sidebar-item-counter" data-counter="projects-all">20</span>
+                        </li>
+                        <li class="sidebar-item" data-tab="projects" data-filter="xcode" data-scroll="#projects-info-bar">
+                            <i class="fab fa-apple sidebar-icon icon-rose"></i>
+                            <span>Xcode Projects</span>
+                            <span class="sidebar-item-counter" data-counter="projects-xcode">9</span>
+                        </li>
+                        <li class="sidebar-item" data-tab="projects" data-filter="web" data-scroll="#projects-info-bar">
+                            <i class="fab fa-react sidebar-icon icon-sky"></i>
+                            <span>Web Projects</span>
+                            <span class="sidebar-item-counter" data-counter="projects-web">6</span>
+                        </li>
+                        <li class="sidebar-item" data-tab="projects" data-filter="python" data-scroll="#projects-info-bar">
+                            <i class="fab fa-python sidebar-icon icon-mint"></i>
+                            <span>Python Projects</span>
+                            <span class="sidebar-item-counter" data-counter="projects-python">4</span>
+                        </li>
+                        <li class="sidebar-item" data-tab="projects" data-filter="electron" data-scroll="#projects-info-bar">
+                            <i class="fas fa-atom sidebar-icon icon-orange"></i>
+                            <span>Electron Apps</span>
+                            <span class="sidebar-item-counter" data-counter="projects-electron">1</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3 class="sidebar-header">Integrations</h3>
+                    <ul class="sidebar-menu">
+                        <li class="sidebar-item" data-tab="overview">
+                            <i class="fab fa-github sidebar-icon icon-slate"></i>
+                            <span>GitHub</span>
+                            <span class="sidebar-item-counter">12</span>
+                        </li>
+                        <li class="sidebar-item" data-tab="overview">
+                            <i class="fas fa-laptop sidebar-icon icon-mint"></i>
+                            <span>Local Host</span>
+                            <span class="sidebar-item-counter">5</span>
+                        </li>
+                        <li class="sidebar-item sidebar-item-status" data-tab="overview" data-scroll="#overview-deployments">
+                            <div class="sidebar-status-left">
+                                <div class="sidebar-icon provider-icon cloudflare" style="width:28px;height:28px;border-radius:8px;color:#fff;">☁️</div>
+                                <div>
+                                    <span style="font-weight:600;">Deployed</span>
+                                    <small>Cloudflare · Workers + KV</small>
+                                </div>
+                            </div>
+                            <button class="sidebar-status-pill" data-provider-manage="cloudflare">View</button>
+                        </li>
+                        <li class="sidebar-item" data-tab="overview">
+                            <i class="fas fa-circle-nodes sidebar-icon icon-purple"></i>
+                            <span>Orbstack</span>
+                            <span class="sidebar-item-counter">4</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="sidebar-section">
+                    <h3 class="sidebar-header">Systems</h3>
+                    <ul class="sidebar-menu">
+                        <li class="sidebar-subsection">
+                            <div class="sidebar-subheader">Source Control</div>
+                            <ul>
+                                <li class="sidebar-item" data-systems="git" data-tab="systems" data-scroll="#systems-git">
+                                    <i class="fas fa-terminal sidebar-icon icon-slate"></i>
+                                    <span>Git Spine</span>
+                                    <span class="sidebar-item-counter">12</span>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="sidebar-subsection">
+                            <div class="sidebar-subheader">Tooling</div>
+                            <ul>
+                                <li class="sidebar-item" data-systems="toolchain" data-tab="systems" data-scroll="#systems-toolchain">
+                                    <i class="fas fa-hammer sidebar-icon icon-orange"></i>
+                                    <span>Toolchains</span>
+                                    <span class="sidebar-item-counter">10</span>
+                                </li>
+                                <li class="sidebar-item" data-systems="packages" data-tab="systems" data-scroll="#systems-packages">
+                                    <i class="fas fa-boxes sidebar-icon icon-gold"></i>
+                                    <span>Packages</span>
+                                    <span class="sidebar-item-counter">11</span>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="sidebar-subsection">
+                            <div class="sidebar-subheader">Storage</div>
+                            <ul>
+                                <li class="sidebar-item" data-systems="caches" data-tab="systems" data-scroll="#systems-caches">
+                                    <i class="fas fa-database sidebar-icon icon-mint"></i>
+                                    <span>Caches</span>
+                                    <span class="sidebar-item-counter">10</span>
+                                </li>
+                                <li class="sidebar-item" data-systems="containers" data-tab="systems" data-scroll="#systems-containers">
+                                    <i class="fas fa-cubes sidebar-icon icon-purple"></i>
+                                    <span>Containers</span>
+                                    <span class="sidebar-item-counter">5</span>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="sidebar-subsection">
+                            <div class="sidebar-subheader">AI</div>
+                            <ul>
+                                <li class="sidebar-item" data-systems="providers" data-tab="systems" data-scroll="#systems-providers">
+                                    <i class="fas fa-server sidebar-icon icon-teal"></i>
+                                    <span>Providers</span>
+                                    <span class="sidebar-item-counter">6</span>
+                                </li>
+                                <li class="sidebar-item" data-systems="agents" data-tab="systems" data-scroll="#systems-agents">
+                                    <i class="fas fa-plug sidebar-icon icon-orange"></i>
+                                    <span>Agents</span>
+                                    <span class="sidebar-item-counter">8</span>
+                                </li>
+                                <li class="sidebar-item" data-systems="ai-agents" data-tab="systems" data-scroll="#systems-ai-agents">
+                                    <i class="fas fa-robot sidebar-icon icon-sky"></i>
+                                    <span>AI Workspaces</span>
+                                    <span class="sidebar-item-counter">7</span>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <!-- Main Panel -->
+            <div class="main-panel">
+                <!-- Tab Navigation -->
+                <div class="tab-bar">
+                    <div class="tab-item active" data-tab="overview">Overview</div>
+                    <div class="tab-item" data-tab="projects">Projects</div>
+                    <div class="tab-item" data-tab="activity">Recent Activity</div>
+                    <div class="tab-item" data-tab="docs">Documentation</div>
+                    <div class="tab-item" data-tab="systems">Systems</div>
+                </div>
+                <!-- Overview Tab Panel -->
+                <div class="tab-panel active" id="overview-panel">
+                    <div class="overview-grid">
+                        <div class="system-card" data-animate="slide" style="--animate-delay: calc(var(--animation-delay-step) * 0);">
+                            <h3>Git Health</h3>
+                            <p>Track binaries, configs, and credentials across system, user, and repo scopes.</p>
+                            <div class="tag-row">
+                                <span class="tag">/usr/bin/git</span>
+                                <span class="tag">~/.gitconfig</span>
+                                <span class="tag">Keychain</span>
+                            </div>
+                            <button class="action-button workflow-button" data-workflow="git">
+                                <i class="fas fa-list"></i>
+                                Workflows
+                            </button>
+                        </div>
+                        <div class="system-card" data-animate="slide" style="--animate-delay: calc(var(--animation-delay-step) * 1);">
+                            <h3>Toolchain Footprint</h3>
+                            <p>Monitor Xcode, Command Line Tools, DerivedData, and simulator storage.</p>
+                            <div class="tag-row">
+                                <span class="tag">Xcode</span>
+                                <span class="tag">CLT</span>
+                                <span class="tag">DerivedData</span>
+                            </div>
+                            <button class="action-button workflow-button" data-workflow="toolchain">
+                                <i class="fas fa-list"></i>
+                                Workflows
+                            </button>
+                        </div>
+                        <div class="system-card" data-animate="slide" style="--animate-delay: calc(var(--animation-delay-step) * 2);">
+                            <h3>Storage & Caches</h3>
+                            <p>Enforce cache limits, purge temp data, and guard privacy-sensitive folders.</p>
+                            <div class="tag-row">
+                                <span class="tag">~/Library/Caches</span>
+                                <span class="tag">Temp</span>
+                                <span class="tag">Safari/WebKit</span>
+                            </div>
+                            <button class="action-button workflow-button" data-workflow="caches">
+                                <i class="fas fa-list"></i>
+                                Workflows
+                            </button>
+                        </div>
+                    </div>
+                    <section id="overview-github" style="margin-bottom:var(--spacing-lg);">
+                        <div class="control-bar" style="margin-bottom:var(--spacing-sm);">
+                            <h2 class="section-title" style="margin:0;">GitHub Overview</h2>
+                            <div class="meta-pill"><i class="fab fa-github"></i>Local · Public · Private · Codespaces</div>
+                        </div>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Snapshot of repositories detected on disk and remote GitHub activity. Future data will sync from the SwiftUI file manager + GH API.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>Local Repos</h3>
+                                <p>Detected via `.git` + `*.xcodeproj`. Click to open in Finder.</p>
+                                <div class="tag-row">
+                                    <span class="tag">~/Projects/dashui</span>
+                                    <span class="tag">~/Projects/macOS Dashboard</span>
+                                </div>
+                                <ul style="margin:8px 0 0 16px;font-size:12px;color:var(--text-secondary);">
+                                    <li>Recent: dashui (last commit 2h ago)</li>
+                                    <li>macOS Dashboard (main · clean)</li>
+                                </ul>
+                                <div class="scene-actions">
+                                    <button class="action-button workflow-button" data-scroll="#projects-all-view"><i class="fas fa-folder-open"></i>View projects</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open in Finder</button>
+                                </div>
+                            </div>
+                            <div class="system-card">
+                                <h3>Public/Private</h3>
+                                <p>Mock counts until API hookup.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Public · 12</span>
+                                    <span class="tag">Private · 8</span>
+                                </div>
+                                <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
+                                    <strong>Highlights:</strong>
+                                    <ul style="margin:4px 0 0 16px;">
+                                        <li>dashui · 24 ⭐ · last release 3d ago</li>
+                                        <li>internal-tools · private · 8 open PRs</li>
+                                    </ul>
+                                </div>
+                                <div class="scene-actions">
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open on GitHub</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Manage collaborators</button>
+                                </div>
+                            </div>
+                            <div class="system-card">
+                                <h3>Codespaces</h3>
+                                <p>Show active Codespaces sessions once GH API is wired.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Codespace-1</span>
+                                    <span class="tag">Codespace-2</span>
+                                </div>
+                                <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
+                                    <strong>Usage:</strong> 2 active · 16 vCPU · 32 GB RAM
+                                </div>
+                                <div class="scene-actions">
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open Codespaces</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Recycle</button>
+                                </div>
+                            </div>
+                            <div class="system-card">
+                                <h3>Workflows</h3>
+                                <p>Derived from `.github/workflows/` detections (Row 114).</p>
+                                <div class="tag-row">
+                                    <span class="tag">lint.yml</span>
+                                    <span class="tag">deploy.yml</span>
+                                </div>
+                                <ul style="margin:8px 0 0 16px;font-size:12px;color:var(--text-secondary);">
+                                    <li>lint.yml · last run success · 2m</li>
+                                    <li>deploy.yml · queued · staging</li>
+                                </ul>
+                                <div class="scene-actions">
+                                    <button class="action-button workflow-button" data-workflow="telemetry-apple">View workflows</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Trigger run</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="overview-local" style="margin-bottom:var(--spacing-lg);">
+                        <div class="control-bar" style="margin-bottom:var(--spacing-sm);">
+                            <h2 class="section-title" style="margin:0;">Local Host Scene</h2>
+                            <div class="meta-pill"><i class="fas fa-laptop"></i>Runtime status</div>
+                        </div>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Status of local services detected by the SwiftUI scan—ties back to `<project>/Dockerfile` and related rows.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>Docker Services</h3>
+                                <p>Surface `Dockerfile` detections and running containers.</p>
+                                <div class="tag-row">
+                                    <span class="tag">api-gateway</span>
+                                    <span class="tag">worker</span>
+                                </div>
+                                <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
+                                    <strong>Health:</strong> api-gateway (healthy), worker (restarting)
+                                </div>
+                                <div class="scene-actions">
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open Docker</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Tail logs</button>
+                                </div>
+                            </div>
+                            <div class="system-card">
+                                <h3>Local Endpoints</h3>
+                                <p>Placeholder for health info (e.g., http://localhost:3000).</p>
+                                <div class="tag-row">
+                                    <span class="tag">localhost:3000</span>
+                                    <span class="tag">localhost:8787</span>
+                                </div>
+                                <ul style="margin:8px 0 0 16px;font-size:12px;color:var(--text-secondary);">
+                                    <li>Frontend · 200 OK · 38ms</li>
+                                    <li>API · 502 · retrying</li>
+                                </ul>
+                                <div class="scene-actions">
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open status</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Restart service</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="overview-orbstack" style="margin-bottom:var(--spacing-lg);">
+                        <div class="control-bar" style="margin-bottom:var(--spacing-sm);">
+                            <h2 class="section-title" style="margin:0;">Orbstack Scene</h2>
+                            <div class="meta-pill"><i class="fas fa-circle-nodes"></i>Containers & Ports</div>
+                        </div>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Monitor Orbstack VMs and service status (rows 112–113). Populate from SwiftUI scan when available.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>Orbstack Services</h3>
+                                <p>List running Orbstack services with health indicators.</p>
+                                <div class="tag-row">
+                                    <span class="tag">orbstack-dev</span>
+                                    <span class="tag">postgis</span>
+                                </div>
+                                <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;">
+                                    <strong>Status:</strong> dev (running), postgis (stopped)
+                                </div>
+                                <div class="scene-actions">
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open Orbstack</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Map ports</button>
+                                </div>
+                            </div>
+                            <div class="system-card">
+                                <h3>VM Disk & Metrics</h3>
+                                <p>Placeholder for disk usage, CPU, memory.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Disk 42%</span>
+                                    <span class="tag">CPU 18%</span>
+                                </div>
+                                <div class="scene-actions">
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Compact disk</button>
+                                    <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Adjust resources</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="stats-section">
+                        <h2 class="section-title">Project Statistics</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card" data-animate="scale" style="--animate-delay: calc(var(--animation-delay-step) * 0);">
+                                <i class="fas fa-laptop-code stat-icon"></i>
+                                <div class="stat-card-value" data-kpi="projects-all">20</div>
+                                <div class="stat-card-label">Total Projects</div>
+                            </div>
+                            <div class="stat-card" data-animate="scale" style="--animate-delay: calc(var(--animation-delay-step) * 1);">
+                                <i class="fab fa-apple stat-icon" style="color: #ff3b30;"></i>
+                                <div class="stat-card-value" data-kpi="projects-xcode">9</div>
+                                <div class="stat-card-label">Xcode Projects</div>
+                            </div>
+                            <div class="stat-card" data-animate="scale" style="--animate-delay: calc(var(--animation-delay-step) * 2);">
+                                <i class="fab fa-react stat-icon" style="color: #0a84ff;"></i>
+                                <div class="stat-card-value" data-kpi="projects-web">6</div>
+                                <div class="stat-card-label">Web Projects</div>
+                            </div>
+                            <div class="stat-card" data-animate="scale" style="--animate-delay: calc(var(--animation-delay-step) * 3);">
+                                <i class="fab fa-python stat-icon" style="color: #34c759;"></i>
+                                <div class="stat-card-value" data-kpi="projects-python">4</div>
+                                <div class="stat-card-label">Python Projects</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="timeline-section">
+                        <div class="control-bar" style="margin-bottom: var(--spacing-sm)">
+                            <h2 class="section-title" style="margin-bottom: 0">Recent Activity</h2>
+                            <div class="meta-pill live">
+                                <i class="fas fa-calendar-week"></i>
+                                Activity scrubber
+                            </div>
+                        </div>
+                        <div class="timeline-wrapper">
+                            <div class="timeline">
+                                <div class="timeline-item">
+                                    <div class="timeline-icon">
+                                        <i class="fas fa-check"></i>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <div class="timeline-title">Updated BlackholeV2 driver</div>
+                                        <div class="timeline-time">Today, 10:45 AM</div>
+                                        <div class="timeline-description">Added new audio routing capabilities and fixed compatibility issues with macOS 14.</div>
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-icon">
+                                        <i class="fas fa-code"></i>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <div class="timeline-title">Started new project: ClaudeFs</div>
+                                        <div class="timeline-time">Yesterday, 4:30 PM</div>
+                                        <div class="timeline-description">Created initial structure for the file system tool using Claude AI capabilities.</div>
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-icon">
+                                        <i class="fas fa-rocket"></i>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <div class="timeline-title">Deployed DailyBotapp</div>
+                                        <div class="timeline-time">May 6, 2025</div>
+                                        <div class="timeline-description">Successfully deployed to Cloudflare/Vercel with continuous integration workflow.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="timeline-scrubber" aria-hidden="true">
+                                <div class="scrubber-track" id="scrubber-track">
+                                    <div class="scrubber-thumb" id="scrubber-thumb" style="top: 20%"></div>
+                                    <div class="scrubber-pill" id="scrubber-pill" style="top: 20%">
+                                        <strong>Jun 02</strong>
+                                        <span>3 events</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="deployment-section" id="overview-deployments">
+                        <h3 class="section-title">Deployed surfaces</h3>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Cloudflare, Oracle, Vercel, Convex, and WorkOS environments with one-tap quick views into the deployment manifest.</p>
+                        <div class="deployment-grid">
+                            <div class="deployment-card">
+                                <div class="deployment-header">
+                                    <div class="provider-icon cloudflare">
+                                        <span class="sr-only">Cloudflare</span>
+                                        <svg viewBox="0 0 64 32" aria-hidden="true" focusable="false">
+                                            <path fill="white" d="M46 14c-1.6-5.4-6.5-9.4-12.4-9.4-4.8 0-9 2.7-11.2 6.6C20.4 11 18 13.8 18 17.3 18 21.2 21.3 24 25.3 24h19.8c3.5 0 6.4-2.8 6.4-6.2 0-3-2.2-5.5-5.5-5.8z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 style="margin:0;font-size:15px;">Cloudflare Workers</h3>
+                                        <span class="status-badge status-active">Live</span>
+                                    </div>
+                                </div>
+                                <p style="color:var(--text-secondary);font-size:13px;">Edge cache, KV bindings, and Durable Objects backing the DashUI companion portal.</p>
+                                <div class="deployment-meta">
+                                    <span>Global edge</span>
+                                    <span>Workers · KV</span>
+                                    <span>Last deploy 2h ago</span>
+                                </div>
+                                <div class="deployment-actions">
+                                    <button class="quick-view-button" data-provider="cloudflare"><i class="fas fa-eye"></i>Quick view</button>
+                                    <button class="action-button secondary" style="font-size:12px;padding:6px 10px;">Manage</button>
+                                </div>
+                            </div>
+                            <div class="deployment-card">
+                                <div class="deployment-header">
+                                    <div class="provider-icon oracle">
+                                        <span class="sr-only">Oracle</span>
+                                        <svg viewBox="0 0 64 32" aria-hidden="true" focusable="false">
+                                            <rect x="6" y="10" width="52" height="12" rx="6" fill="white"/>
+                                            <rect x="14" y="14" width="36" height="4" rx="2" fill="#ff6a6a" opacity="0.7"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 style="margin:0;font-size:15px;">Oracle Cloud (OCI)</h3>
+                                        <span class="status-badge status-active">Stable</span>
+                                    </div>
+                                </div>
+                                <p style="color:var(--text-secondary);font-size:13px;">Autonomous DB + object storage pipeline for historical build artifacts.</p>
+                                <div class="deployment-meta">
+                                    <span>Region: us-phoenix-1</span>
+                                    <span>ATP + Object Storage</span>
+                                    <span>Last refresh 6h ago</span>
+                                </div>
+                                <div class="deployment-actions">
+                                    <button class="quick-view-button" data-provider="oracle"><i class="fas fa-eye"></i>Quick view</button>
+                                    <button class="action-button secondary" style="font-size:12px;padding:6px 10px;">Run sync</button>
+                                </div>
+                            </div>
+                            <div class="deployment-card">
+                                <div class="deployment-header">
+                                    <div class="provider-icon vercel">
+                                        <span class="sr-only">Vercel</span>
+                                        <svg viewBox="0 0 64 32" aria-hidden="true" focusable="false">
+                                            <path fill="white" d="M32 6l18 20H14z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 style="margin:0;font-size:15px;">Vercel Edge</h3>
+                                        <span class="status-badge status-active">Green</span>
+                                    </div>
+                                </div>
+                                <p style="color:var(--text-secondary);font-size:13px;">Next.js staging build powering the dashboard marketing surface.</p>
+                                <div class="deployment-meta">
+                                    <span>Project: dashui</span>
+                                    <span>Canary</span>
+                                    <span>Last deploy 18m ago</span>
+                                </div>
+                                <div class="deployment-actions">
+                                    <button class="quick-view-button" data-provider="vercel"><i class="fas fa-eye"></i>Quick view</button>
+                                    <button class="action-button secondary" style="font-size:12px;padding:6px 10px;">Promote</button>
+                                </div>
+                            </div>
+                            <div class="deployment-card">
+                                <div class="deployment-header">
+                                    <div class="provider-icon convex">
+                                        <span class="sr-only">Convex</span>
+                                        <svg viewBox="0 0 64 32" aria-hidden="true" focusable="false">
+                                            <circle cx="18" cy="16" r="8" fill="white"/>
+                                            <path d="M34 8h18v16H34z" fill="rgba(255,255,255,0.7)"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 style="margin:0;font-size:15px;">Convex Functions</h3>
+                                        <span class="status-badge status-active">Syncing</span>
+                                    </div>
+                                </div>
+                                <p style="color:var(--text-secondary);font-size:13px;">Realtime data plane for workflow notifications and agent state.</p>
+                                <div class="deployment-meta">
+                                    <span>Region: us-east</span>
+                                    <span>8 functions</span>
+                                    <span>Last deploy 45m ago</span>
+                                </div>
+                                <div class="deployment-actions">
+                                    <button class="quick-view-button" data-provider="convex"><i class="fas fa-eye"></i>Quick view</button>
+                                    <button class="action-button secondary" style="font-size:12px;padding:6px 10px;">Tail logs</button>
+                                </div>
+                            </div>
+                            <div class="deployment-card">
+                                <div class="deployment-header">
+                                    <div class="provider-icon workos">
+                                        <span class="sr-only">WorkOS</span>
+                                        <svg viewBox="0 0 64 32" aria-hidden="true" focusable="false">
+                                            <path fill="white" d="M12 8l6 16h4l5-12 5 12h4l6-16h-6l-3 9-4-9h-4l-4 9-3-9z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h3 style="margin:0;font-size:15px;">WorkOS SSO</h3>
+                                        <span class="status-badge status-active">Monitored</span>
+                                    </div>
+                                </div>
+                                <p style="color:var(--text-secondary);font-size:13px;">Tenant-level SSO + Directory Sync for control plane operators.</p>
+                                <div class="deployment-meta">
+                                    <span>2 orgs</span>
+                                    <span>Directory Sync</span>
+                                    <span>Last audit 1d ago</span>
+                                </div>
+                                <div class="deployment-actions">
+                                    <button class="quick-view-button" data-provider="workos"><i class="fas fa-eye"></i>Quick view</button>
+                                    <button class="action-button secondary" style="font-size:12px;padding:6px 10px;">Open console</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="section-title" style="font-size:16px;margin-top:var(--spacing-lg);">Installed AI agents</h3>
+                    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Tap an agent to open its workspace in icon view—configs, logs, scripts, skills, extensions, and MCP servers render instantly.</p>
+                    <div class="agent-grid" aria-label="Automation agents">
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open .claude agent" data-agent="claude" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 0);">
+                            <div class="agent-icon">C</div>
+                            <div>
+                                <h3>.claude · Claude Code</h3>
+                                <p>claude-code-configs layout with agents, commands, hooks, and CLAUDE.md guidance.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">commands</span>
+                                <span class="tag">hooks</span>
+                                <span class="tag">MCP</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-folder-tree"></i>4 core dirs</span>
+                                <span class="agent-language-chip">TS · JSON</span>
+                            </div>
+                        </div>
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open .coded agent" data-agent="coded" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 1);">
+                            <div class="agent-icon">Cd</div>
+                            <div>
+                                <h3>.coded · Skill Runner</h3>
+                                <p>Sandbox for scripted skills, MCP endpoints, and secure secrets overlays.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">skills</span>
+                                <span class="tag">mcps</span>
+                                <span class="tag">logs</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-lock"></i>masked secrets</span>
+                                <span class="agent-language-chip">YAML</span>
+                            </div>
+                        </div>
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open cursor-cli agent" data-agent="cursor" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 2);">
+                            <div class="agent-icon">Cu</div>
+                            <div>
+                                <h3>.cursor-cli · Rules</h3>
+                                <p>Cursor prompt/rule packs with layered `.cursor/rules` overrides and prompt sets.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">rules</span>
+                                <span class="tag">prompts</span>
+                                <span class="tag">telemetry</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-layer-group"></i>context stacks</span>
+                                <span class="agent-language-chip">Markdown</span>
+                            </div>
+                        </div>
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open opencode agent" data-agent="opencode" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 3);">
+                            <div class="agent-icon">OC</div>
+                            <div>
+                                <h3>.opencode · Extensions</h3>
+                                <p>Finder-style OpenCode workspace for extensions, scripts, captured logs, and skills.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">extensions</span>
+                                <span class="tag">scripts</span>
+                                <span class="tag">logs</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-plug"></i>8 extensions</span>
+                                <span class="agent-language-chip">Swift · JS</span>
+                            </div>
+                        </div>
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open aider agent" data-agent="aider" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 4);">
+                            <div class="agent-icon">Ai</div>
+                            <div>
+                                <h3>.aider · Pairing</h3>
+                                <p>Aider conversation history, diff logs, and repo-specific prompt templates.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">prompts</span>
+                                <span class="tag">diff logs</span>
+                                <span class="tag">secrets</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-code-branch"></i>multi-repo</span>
+                                <span class="agent-language-chip">YAML · MD</span>
+                            </div>
+                        </div>
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open crush agent" data-agent="crush" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 5);">
+                            <div class="agent-icon">Cr</div>
+                            <div>
+                                <h3>.crush · Task Engine</h3>
+                                <p>Automation runner bundling bash skills, queue logs, and extension registry.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">scripts</span>
+                                <span class="tag">queues</span>
+                                <span class="tag">extensions</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-stream"></i>task queue</span>
+                                <span class="agent-language-chip">Shell</span>
+                            </div>
+                        </div>
+                        <div class="agent-card" role="button" tabindex="0" aria-label="Open gemini-cli agent" data-agent="gemini" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 6);">
+                            <div class="agent-icon">G</div>
+                            <div>
+                                <h3>.gemini-cli · Google AI</h3>
+                                <p>Gemini CLI configuration, cached transcripts, API quotas, and script hooks.</p>
+                            </div>
+                            <div class="tags-list">
+                                <span class="tag">configs</span>
+                                <span class="tag">cache</span>
+                                <span class="tag">hooks</span>
+                            </div>
+                            <div class="agent-card-footer">
+                                <span><i class="fas fa-cloud"></i>quota watch</span>
+                                <span class="agent-language-chip">YAML · JSON</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="system-subsection" id="settings-telemetry">
+                        <h2>Settings · Telemetry & Reporting <span class="meta-pill"><i class="fas fa-wave-square"></i>6 paths</span></h2>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Telemetry controls live under Settings so they can inherit privacy guardrails before running workflows.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>Sentry & Diagnostics</h3>
+                                <p>Control crash uploads, redact PII, clear diagnostic exports.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Sentry</span>
+                                    <span class="tag">DiagnosticLogs</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="telemetry-sentry">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <h3>Analytics & Asset Cache</h3>
+                                <p>Manage Apple analytics queue and AssetCache capacity.</p>
+                                <div class="tag-row">
+                                    <span class="tag">analyticsd</span>
+                                    <span class="tag">AssetCache</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="telemetry-apple">View Workflow</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Projects Tab Panel -->
+                <div class="tab-panel" id="projects-panel">
+                    <div class="control-bar">
+                        <div class="search-bar">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Search projects..." id="project-search" />
+                        </div>
+                        <div class="filter-group">
+                            <select id="project-filter" class="filter-select">
+                                <option value="all">All Project Types</option>
+                                <option value="xcode">Xcode/SwiftUI</option>
+                                <option value="web">Web (React/Next.js)</option>
+                                <option value="python">Python</option>
+                                <option value="electron">Electron</option>
+                            </select>
+                            <select id="sort-select" class="filter-select">
+                                <option value="name">Sort by Name</option>
+                                <option value="type">Sort by Type</option>
+                                <option value="completion">Sort by Completion</option>
+                                <option value="modified">Sort by Last Modified</option>
+                            </select>
+                        </div>
+                        <button id="scan-button" class="action-button primary">
+                            <i class="fas fa-sync-alt"></i>
+                            <span>Scan Projects</span>
+                        </button>
+                    </div>
+                    <div id="projects-info-bar" class="scene-wrapper" style="margin-top:var(--spacing-md);">
+                        <div class="scene-header" style="margin-bottom:4px;">
+                            <div>
+                                <h3 id="projects-info-title" style="margin:0;">All Projects</h3>
+                                <p id="projects-info-description" class="scene-description">Unified list of every detected workspace. Rows 108–119 power these counters.</p>
+                            </div>
+                            <span class="meta-pill" id="projects-info-count"><i class="fas fa-folder"></i>20 tracked</span>
+                        </div>
+                        <div class="scene-taglist" id="projects-info-tags">
+                            <span class="tag">.git</span>
+                            <span class="tag">*.xcodeproj</span>
+                            <span class="tag">package.json</span>
+                            <span class="tag">pyproject.toml</span>
+                        </div>
+                        <div class="scene-actions" id="projects-info-actions">
+                            <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Open Scan Log</button>
+                            <button class="action-button secondary" style="padding:6px 12px;font-size:12px;">Export Inventory</button>
+                        </div>
+                    </div>
+                    <div class="project-grid">
+                        <div class="project-card" data-type="xcode" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 0);">
+                            <div class="project-header">
+                                <div class="project-type-badge badge-swift">SwiftUI</div>
+                                <h3 class="project-title">macOS Dashboard Shell</h3>
+                            </div>
+                            <div class="project-body">
+                                <p class="project-description">Modular SwiftUI surface orchestrating launch agents, telemetry, caches, and developer workflows in a single console.</p>
+                                <div class="status-row">
+                                    <div class="status-indicator">
+                                        <span class="status-dot active"></span>
+                                        Active sprint
+                                    </div>
+                                    <div class="status-indicator">
+                                        <i class="fas fa-user-clock"></i>
+                                        Updated 1h ago
+                                    </div>
+                                </div>
+                                <div class="progress-container xcode-progress">
+                                    <div class="progress-header">
+                                        <span class="progress-label">Implementation</span>
+                                        <span class="progress-value">72%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 72%"></div>
+                                    </div>
+                                </div>
+                                <div class="tags-list">
+                                    <span class="tag">SwiftUI</span>
+                                    <span class="tag">AppKit Bridges</span>
+                                    <span class="tag">Combine</span>
+                                </div>
+                            </div>
+                            <div class="project-footer">
+                                <div class="deployment-status">
+                                    <i class="fas fa-code-branch"></i>
+                                    main · 4 branches
+                                </div>
+                                <a class="launch-button" href="#">
+                                    <i class="fas fa-play"></i>
+                                    Launch Preview
+                                </a>
+                            </div>
+                        </div>
+                        <div class="project-card" data-type="web" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 1);">
+                            <div class="project-header">
+                                <div class="project-type-badge badge-react">Next.js</div>
+                                <h3 class="project-title">DashUI Companion Portal</h3>
+                            </div>
+                            <div class="project-body">
+                                <p class="project-description">Realtime control surface powering remote actions, workflow triggers, and analytics mirroring the native dashboard.</p>
+                                <div class="status-row">
+                                    <div class="status-indicator">
+                                        <span class="status-dot active"></span>
+                                        Live telemetry
+                                    </div>
+                                    <div class="status-indicator">
+                                        <i class="fas fa-cloud"></i>
+                                        CDN cached
+                                    </div>
+                                </div>
+                                <div class="progress-container react-progress">
+                                    <div class="progress-header">
+                                        <span class="progress-label">UI polish</span>
+                                        <span class="progress-value">58%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 58%"></div>
+                                    </div>
+                                </div>
+                                <div class="tags-list">
+                                    <span class="tag">Next.js</span>
+                                    <span class="tag">Tailwind</span>
+                                    <span class="tag">Supabase</span>
+                                </div>
+                            </div>
+                            <div class="project-footer">
+                                <div class="deployment-status">
+                                    <i class="fas fa-rocket"></i>
+                                    Vercel Canary
+                                </div>
+                                <a class="launch-button" href="#">
+                                    <i class="fas fa-arrow-up-right-from-square"></i>
+                                    Visit staging
+                                </a>
+                            </div>
+                        </div>
+                        <div class="project-card" data-type="python" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 2);">
+                            <div class="project-header">
+                                <div class="project-type-badge badge-python">Automation</div>
+                                <h3 class="project-title">Telemetry Harvester</h3>
+                            </div>
+                            <div class="project-body">
+                                <p class="project-description">Python agent that consolidates diagnostics, Sentry envelopes, and analytics payloads for privacy-safe audits.</p>
+                                <div class="status-row">
+                                    <div class="status-indicator">
+                                        <span class="status-dot"></span>
+                                        Batch pipeline
+                                    </div>
+                                    <div class="status-indicator">
+                                        <i class="fas fa-clock"></i>
+                                        Runs nightly
+                                    </div>
+                                </div>
+                                <div class="progress-container python-progress">
+                                    <div class="progress-header">
+                                        <span class="progress-label">Parser coverage</span>
+                                        <span class="progress-value">41%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: 41%"></div>
+                                    </div>
+                                </div>
+                                <div class="tags-list">
+                                    <span class="tag">Python</span>
+                                    <span class="tag">FastAPI</span>
+                                    <span class="tag">S3</span>
+                                </div>
+                            </div>
+                            <div class="project-footer">
+                                <div class="deployment-status">
+                                    <i class="fas fa-database"></i>
+                                    3 ingestion queues
+                                </div>
+                                <a class="launch-button" href="#">
+                                    <i class="fas fa-terminal"></i>
+                                    Run workflow
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Activity Tab Panel -->
+                <div class="tab-panel" id="activity-panel">
+                    <div class="timeline-section">
+                        <h2 class="section-title">Project Activity Timeline</h2>
+                        <div class="timeline">
+                            <div class="timeline-item" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 0);">
+                                <div class="timeline-icon">
+                                    <i class="fas fa-diagram-project"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Workflow palette shipped</div>
+                                    <div class="timeline-time">Today · 09:12 AM</div>
+                                    <div class="timeline-description">Added searchable command palette with contextual workflow previews and keyboard shortcuts.</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 1);">
+                                <div class="timeline-icon" style="background-color:#34c759;">
+                                    <i class="fas fa-sparkles"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Live telemetry badges</div>
+                                    <div class="timeline-time">Yesterday · 4:37 PM</div>
+                                    <div class="timeline-description">Introduced shimmer status pills driven by asset cache and Sentry feed health indicators.</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 2);">
+                                <div class="timeline-icon" style="background-color:#ff9f0a;">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Cache guardrails tuned</div>
+                                    <div class="timeline-time">May 26 · 6:02 PM</div>
+                                    <div class="timeline-description">Balanced DerivedData retention vs. SSD usage; added safety switch for bulk purges.</div>
+                                </div>
+                            </div>
+                            <div class="timeline-item" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 3);">
+                                <div class="timeline-icon" style="background-color:#5e5ce6;">
+                                    <i class="fas fa-plug"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">Agents sync refresh</div>
+                                    <div class="timeline-time">May 20 · 11:48 AM</div>
+                                    <div class="timeline-description">Rebuilt launch agent indexing to highlight disabled services and missing plists.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Documentation Tab Panel -->
+                <div class="tab-panel" id="docs-panel">
+                    <div class="control-bar">
+                        <div class="search-bar">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Search documentation..." id="docs-search" />
+                        </div>
+                        <div class="filter-group">
+                            <select id="docs-filter" class="filter-select">
+                                <option value="all">All Document Types</option>
+                                <option value="readme">README Files</option>
+                                <option value="specs">Specifications</option>
+                                <option value="guides">User Guides</option>
+                                <option value="api">API Documentation</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="docs-section">
+                        <h2 class="section-title">Documentation Files</h2>
+                        <div class="docs-grid">
+                            <div class="doc-card" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 0);">
+                                <div class="doc-icon"><i class="fas fa-book"></i></div>
+                                <div class="doc-info">
+                                    <div class="doc-title">UI Orchestration Plan</div>
+                                    <div class="doc-meta">Updated 2 days ago · 8 sections</div>
+                                </div>
+                                <span class="tag">Specs</span>
+                            </div>
+                            <div class="doc-card" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 1);">
+                                <div class="doc-icon"><i class="fas fa-code"></i></div>
+                                <div class="doc-info">
+                                    <div class="doc-title">macOS File Surface Map</div>
+                                    <div class="doc-meta">Updated yesterday · Finder-style layout</div>
+                                </div>
+                                <span class="tag">Guides</span>
+                            </div>
+                            <div class="doc-card" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 2);">
+                                <div class="doc-icon"><i class="fas fa-shield-alt"></i></div>
+                                <div class="doc-info">
+                                    <div class="doc-title">Security Checklist</div>
+                                    <div class="doc-meta">Signed · Last review May 15</div>
+                                </div>
+                                <span class="tag">Compliance</span>
+                            </div>
+                            <div class="doc-card" data-animate style="--animate-delay: calc(var(--animation-delay-step) * 3);">
+                                <div class="doc-icon"><i class="fas fa-database"></i></div>
+                                <div class="doc-info">
+                                    <div class="doc-title">Telemetry Schema</div>
+                                    <div class="doc-meta">v0.7 · Includes retention SLAs</div>
+                                </div>
+                                <span class="tag">API</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Systems Tab Panel -->
+                <div class="tab-panel" id="systems-panel">
+                    <section class="system-subsection" id="systems-providers">
+                        <div class="control-bar" style="margin-bottom:var(--spacing-sm);">
+                            <h2 class="section-title" style="margin:0;">Providers Scene</h2>
+                            <div class="meta-pill"><i class="fas fa-server"></i>Agents · Models</div>
+                        </div>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Mirror of the enhanced dashboard view—status badges, usage meters, and quick Test/Logs actions per provider.</p>
+                        <div class="provider-grid" id="providerGrid"></div>
+                        <p class="provider-footnote">Last refreshed <span id="provider-last-updated">--</span> · Data sourced from grist rows 97–114.</p>
+                    </section>
+                    <div class="system-subsection" id="systems-git">
+                        <h2>Git Spine <span class="meta-pill"><i class="fas fa-check-circle" style="color: var(--accent-green);"></i>12 paths</span></h2>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>Binary Sources</h3>
+                                <p>Compare /usr/bin Git against Homebrew (+ Rosetta) installs.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/usr/bin/git</span>
+                                    <span class="tag">/opt/homebrew/bin/git</span>
+                                    <span class="tag">/usr/local/bin/git</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="git-binaries">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <h3>Config Layers</h3>
+                                <p>Inspect system, Homebrew, user, and repo-level gitconfig files.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/etc/gitconfig</span>
+                                    <span class="tag">~/.gitconfig</span>
+                                    <span class="tag">.git/config</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="git-config">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <h3>Credentials</h3>
+                                <p>Audit keychain entries and plaintext helpers to keep secrets safe.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Keychain</span>
+                                    <span class="tag">~/.git-credential</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="git-cred">View Workflow</button>
+                            </div>
+                        </div>
+                    </div>
+                    <section class="system-subsection" id="systems-toolchain-view">
+                        <h2>Toolchains Scene <span class="meta-pill"><i class="fas fa-hammer" style="color:#ff3b30;"></i>Rows 13–22</span></h2>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Manage Xcode installs, DerivedData footprint, and simulator runtimes as a dedicated tooling surface.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>Xcode / CLT</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Scan</button>
+                                </div>
+                                <p>Switch between beta/stable Xcode, verify Command Line Tools.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/Applications/Xcode.app</span>
+                                    <span class="tag">/Library/Developer/CLT</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="toolchain-xcode">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>DerivedData</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Purge</button>
+                                </div>
+                                <p>Control retention, purge old products, and watch storage use.</p>
+                                <div class="tag-row">
+                                    <span class="tag">DerivedData</span>
+                                    <span class="tag">SourcePackages</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="toolchain-derived">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>Simulator Devices</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Cleanup</button>
+                                </div>
+                                <p>Remove unavailable runtimes, cap per-device disk usage.</p>
+                                <div class="tag-row">
+                                    <span class="tag">CoreSimulator</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="toolchain-sim">View Workflow</button>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="system-subsection" id="systems-packages-view">
+                        <h2>Packages Scene <span class="meta-pill"><i class="fas fa-box"></i>Rows 23–34</span></h2>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Manage Homebrew, MacPorts, and Nix roots from a single view—review prefixes, caches, and isolation controls.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>Homebrew Prefixes</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Brew doctor</button>
+                                </div>
+                                <p>Watch /opt/homebrew vs /usr/local, path priority, analytics.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/opt/homebrew</span>
+                                    <span class="tag">/usr/local/Homebrew</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="brew-prefix">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>Brew Caches & Logs</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Clean caches</button>
+                                </div>
+                                <p>Prune Cellar versions, limit caches, tail install logs.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Cellar</span>
+                                    <span class="tag">Caches</span>
+                                    <span class="tag">Logs</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="brew-cache">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>MacPorts & Nix</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Open profiles</button>
+                                </div>
+                                <p>Ensure parallel installs stay isolated, manage nix generations.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/opt/local</span>
+                                    <span class="tag">/nix/store</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="ports-nix">View Workflow</button>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="system-subsection" id="systems-caches-view">
+                        <h2>Caches Scene <span class="meta-pill"><i class="fas fa-database" style="color:#ff9500;"></i>Rows 55–64</span></h2>
+                        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:var(--spacing-md);">Review user caches, Safari/WebKit size, and temporary paths from a single management surface.</p>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>User Caches</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Smart clean</button>
+                                </div>
+                                <p>Global cache cap, per-bundle overrides, Safari/WebKit hygiene.</p>
+                                <div class="tag-row">
+                                    <span class="tag">~/Library/Caches</span>
+                                    <span class="tag">Safari</span>
+                                    <span class="tag">WebKit</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="cache-user">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                                    <h3>Temp Paths</h3>
+                                    <button class="action-button secondary" style="padding:4px 10px;font-size:12px;">Flush</button>
+                                </div>
+                                <p>Manage /tmp, /private/var/tmp, per-user TMPDIR lifetimes.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/tmp</span>
+                                    <span class="tag">/private/var/tmp</span>
+                                    <span class="tag">TMPDIR</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="cache-temp">View Workflow</button>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="system-subsection" id="systems-agents">
+                        <h2>Launch Agents & Services <span class="meta-pill"><i class="fas fa-plug" style="color:#5e5ce6;"></i>8 paths</span></h2>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>User Agents</h3>
+                                <p>Toggle custom launch agents, validate plists, monitor status.</p>
+                                <div class="tag-row">
+                                    <span class="tag">~/Library/LaunchAgents</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="agents-user">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <h3>System Daemons</h3>
+                                <p>Read-only view of /Library & /System/Library launch daemons.</p>
+                                <div class="tag-row">
+                                    <span class="tag">/Library/LaunchDaemons</span>
+                                    <span class="tag">/System/Library/LaunchDaemons</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="agents-system">View Workflow</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="system-subsection" id="systems-containers">
+                        <h2>Containers & VMs <span class="meta-pill"><i class="fas fa-cubes"></i>5 paths</span></h2>
+                        <div class="system-grid">
+                            <div class="system-card">
+                                <h3>Docker Desktop</h3>
+                                <p>Inspect containers, VM disk, hidden files, Kubernetes toggle.</p>
+                                <div class="tag-row">
+                                    <span class="tag">Docker.raw</span>
+                                    <span class="tag">group.com.docker</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="containers-docker">View Workflow</button>
+                            </div>
+                            <div class="system-card">
+                                <h3>Lima / Apple VMs</h3>
+                                <p>Configure Lima profiles and Apple Virtualization data caps.</p>
+                                <div class="tag-row">
+                                    <span class="tag">org.lima-vm</span>
+                                    <span class="tag">Virtualization</span>
+                                </div>
+                                <button class="action-button workflow-button" data-workflow="containers-vm">View Workflow</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="system-viewer" id="system-viewer">
+                        <div class="viewer-header">
+                            <div>
+                                <h3 id="viewer-title">Workflow Preview</h3>
+                                <p id="viewer-description">Select a workflow to inspect the associated paths and commands.</p>
+                            </div>
+                            <div class="viewer-view-toggle" role="group" aria-label="Viewer mode">
+                                <button class="viewer-mode active" data-mode="list">List</button>
+                                <button class="viewer-mode" data-mode="icons">Icons</button>
+                            </div>
+                        </div>
+                        <div class="viewer-body">
+                            <div class="viewer-placeholder" id="viewer-placeholder">Select an agent or workflow to inspect configs, logs, scripts, and telemetry details.</div>
+                            <div class="viewer-list" id="viewer-list">
+                                <table class="viewer-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Path</th>
+                                            <th>Type</th>
+                                            <th>Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="viewer-table-body"></tbody>
+                                </table>
+                            </div>
+                            <div class="viewer-icons" id="viewer-icons"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="system-info-bar" role="status" aria-live="polite">
+            <div class="system-info-section">
+                <div class="status-stack">
+                    <div class="status-pill log-pill"><i class="fas fa-bug"></i>Logs</div>
+                    <div class="status-pill"><i class="fas fa-sync"></i>Sync ready</div>
+                    <div class="status-pill"><i class="fas fa-database"></i>DB connected</div>
+                </div>
+            </div>
+            <div class="net-speed">
+                <div class="net-indicator up">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Upload</span>
+                    <strong data-net="up">-- Mbps</strong>
+                </div>
+                <div class="net-indicator down">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>Download</span>
+                    <strong data-net="down">-- Mbps</strong>
+                </div>
+            </div>
+            <div class="metric-stack">
+                <div class="system-metric" data-metric="ssd">
+                    <span class="metric-label">SSD</span>
+                    <span class="metric-value" data-value="ssd">--%</span>
+                </div>
+                <div class="system-metric" data-metric="ram" data-threshold="1.5">
+                    <span class="metric-label">RAM</span>
+                    <span class="metric-value" data-value="ram">-- GB</span>
+                </div>
+                <div class="system-metric" data-metric="ports" data-threshold="4">
+                    <span class="metric-label">Vulnerabilities</span>
+                    <span class="metric-value" data-value="ports">--</span>
+                </div>
+            </div>
+            <div class="system-alerts">
+                <div class="alert-header"><i class="fas fa-bell"></i>Alerts</div>
+                <div class="alert-chips" id="system-alert-chips">
+                    <div class="alert-chip severity-low">
+                        <i class="fas fa-check-circle"></i>
+                        All processes nominal
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="context-menu" id="viewer-context-menu" role="menu" aria-hidden="true">
+        <button data-action="open"><i class="fas fa-folder-open"></i>Open</button>
+        <button data-action="reveal"><i class="fas fa-eye"></i>Reveal in Finder</button>
+        <div class="context-menu-divider"></div>
+        <button data-action="copy-path"><i class="fas fa-copy"></i>Copy Path</button>
+        <button data-action="copy-command"><i class="fas fa-terminal"></i>Copy Command</button>
+        <div class="context-menu-divider"></div>
+        <button data-action="delete" style="color:#ff453a"><i class="fas fa-trash"></i>Delete</button>
+        <button data-action="info"><i class="fas fa-info-circle"></i>Get Info</button>
+    </div>
+    <div class="palette-overlay" id="palette-overlay" aria-hidden="true">
+        <div class="palette-panel">
+            <div class="palette-header">
+                <div class="palette-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search workflows..." id="palette-search" aria-label="Search workflows" />
+                </div>
+                <span class="palette-kbd">Esc</span>
+            </div>
+            <div class="palette-body" id="palette-body">
+                <div class="palette-item" data-workflow="git">
+                    <div>
+                        <strong>Git Health Sweep</strong>
+                        <small>Inspect binaries, configs, credentials</small>
+                    </div>
+                    <span class="palette-kbd">⌘1</span>
+                </div>
+                <div class="palette-item" data-workflow="toolchain-xcode">
+                    <div>
+                        <strong>Toolchain Scan</strong>
+                        <small>Xcode, CLT, DerivedData footprint</small>
+                    </div>
+                    <span class="palette-kbd">⌘2</span>
+                </div>
+                <div class="palette-item" data-workflow="cache-user">
+                    <div>
+                        <strong>Cache Cleanup</strong>
+                        <small>Safari, WebKit, bundle caches</small>
+                    </div>
+                    <span class="palette-kbd">⌘3</span>
+                </div>
+                <div class="palette-item" data-workflow="telemetry-sentry">
+                    <div>
+                        <strong>Telemetry Review</strong>
+                        <small>Sentry & diagnostic exports</small>
+                    </div>
+                    <span class="palette-kbd">⌘4</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // JavaScript for tabs, filtering, notifications, etc.
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize progress bars animation
+            const progressBars = document.querySelectorAll('.progress-fill');
+            setTimeout(() => {
+                progressBars.forEach(bar => {
+                    const widthMatch = bar.getAttribute('style')?.match(/width:\s*(\d+)%/);
+                    const width = widthMatch ? widthMatch[1] : '0';
+                    bar.style.width = '0%';
+                    setTimeout(() => {
+                        bar.style.width = width + '%';
+                    }, 100);
+                });
+            }, 300);
+            // Animate on view
+            const animatedNodes = document.querySelectorAll('[data-animate]');
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (prefersReducedMotion) {
+                animatedNodes.forEach(el => el.classList.add('is-visible'));
+            } else if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.25, rootMargin: '0px 0px -40px 0px' });
+                animatedNodes.forEach(el => observer.observe(el));
+            } else {
+                animatedNodes.forEach(el => el.classList.add('is-visible'));
+            }
+            // Workflow & agent dataset
+            const workflowData = {
+                git: {
+                    title: 'Git Health Sweep',
+                    description: 'Inspect binaries, configs, and credentials for macOS Git installations.',
+                    entries: [
+                        { path: '/usr/bin/git', type: 'Binary', notes: 'System default' },
+                        { path: '/opt/homebrew/bin/git', type: 'Binary', notes: 'Apple Silicon Homebrew' },
+                        { path: '~/.gitconfig', type: 'Config', notes: 'User scope configuration' },
+                        { path: 'Keychain Access', type: 'Credential', notes: 'Token & HTTPS secrets' }
+                    ],
+                    icons: [
+                        { name: 'settings.json', detail: 'Config', meta: 'Last edit 2d ago' },
+                        { name: 'agents/', detail: 'Directory', meta: '8 agents' },
+                        { name: 'commands/', detail: 'Directory', meta: '25 scripts' }
+                    ]
+                },
+                claude: {
+                    title: '.claude · Claude Code',
+                    description: 'Full Claude Code workspace with agents, commands, hooks, and prompts.',
+                    entries: [
+                        { path: '~/.claude/settings.json', type: 'Config', notes: 'Merged editor settings' },
+                        { path: '~/.claude/agents/', type: 'Directory', notes: 'Framework-specific agents' },
+                        { path: '~/.claude/commands/', type: 'Directory', notes: 'Custom slash commands' },
+                        { path: '~/.claude/hooks/post-save.sh', type: 'Hook', notes: 'Automation script' }
+                    ],
+                    icons: [
+                        { name: 'CLAUDE.md', detail: 'Playbook', meta: '11 KB · Markdown' },
+                        { name: 'agents/', detail: 'Dir', meta: '42 files' },
+                        { name: 'commands/', detail: 'Dir', meta: '27 workflows' },
+                        { name: 'hooks/', detail: 'Dir', meta: 'Automation' }
+                    ]
+                },
+                coded: {
+                    title: '.coded · Skill Runner',
+                    description: 'Secure skill runner storing YAML manifests, secrets, and MCP endpoints.',
+                    entries: [
+                        { path: '~/.coded/config.yml', type: 'Config', notes: 'Runtime preferences' },
+                        { path: '~/.coded/skills/', type: 'Directory', notes: 'Executable skill scripts' },
+                        { path: '~/.coded/logs/', type: 'Directory', notes: 'Execution transcripts' },
+                        { path: '~/.coded/mcps/', type: 'Directory', notes: 'Registered MCP endpoints' }
+                    ],
+                    icons: [
+                        { name: 'config.yml', detail: 'Config', meta: 'Encrypted' },
+                        { name: 'skills/', detail: 'Dir', meta: '12 scripts' },
+                        { name: 'logs/', detail: 'Dir', meta: 'Rolling 7d' },
+                        { name: 'mcps/', detail: 'Dir', meta: '4 servers' }
+                    ]
+                },
+                cursor: {
+                    title: '.cursor-cli · Rules',
+                    description: 'Cursor AI rule packs with prompts, telemetry, and automation hooks.',
+                    entries: [
+                        { path: '~/.cursor/rules/base.mdc', type: 'Rule', notes: 'Global heuristics' },
+                        { path: '~/.cursor/rules/security/', type: 'Directory', notes: 'Security overlays' },
+                        { path: '~/.cursor/prompts/', type: 'Directory', notes: 'Prompt sets' },
+                        { path: '~/.cursor/telemetry.json', type: 'Log', notes: 'Usage stats' }
+                    ],
+                    icons: [
+                        { name: 'rules/', detail: 'Dir', meta: '18 rule files' },
+                        { name: 'prompts/', detail: 'Dir', meta: '6 packs' },
+                        { name: 'telemetry.json', detail: 'Log', meta: '32 KB' }
+                    ]
+                },
+                opencode: {
+                    title: '.opencode · Extensions',
+                    description: 'OpenCode workspace for extensions, scripts, logs, and skill bundles.',
+                    entries: [
+                        { path: '~/.opencode/extensions/', type: 'Directory', notes: 'Enabled plugins' },
+                        { path: '~/.opencode/scripts/', type: 'Directory', notes: 'Automation scripts' },
+                        { path: '~/.opencode/logs/', type: 'Directory', notes: 'Recent runs' },
+                        { path: '~/.opencode/skills.json', type: 'Manifest', notes: 'Skill registry' }
+                    ],
+                    icons: [
+                        { name: 'extensions/', detail: 'Dir', meta: '8 active' },
+                        { name: 'skills.json', detail: 'Manifest', meta: 'Last update 4h' },
+                        { name: 'scripts/', detail: 'Dir', meta: '15 files' }
+                    ]
+                },
+                aider: {
+                    title: '.aider · Pairing',
+                    description: 'Aider pairing logs, prompt templates, and repo bindings for AI diffing.',
+                    entries: [
+                        { path: '~/.aider/aider.conf.yml', type: 'Config', notes: 'Default model + style' },
+                        { path: '~/.aider/prompts/', type: 'Directory', notes: 'Custom request templates' },
+                        { path: '~/.aider/diffs/', type: 'Directory', notes: 'Session diffs' },
+                        { path: '~/.aider/logs/', type: 'Directory', notes: 'Chat history' }
+                    ],
+                    icons: [
+                        { name: 'aider.conf.yml', detail: 'Config', meta: 'Env aware' },
+                        { name: 'prompts/', detail: 'Dir', meta: '9 templates' },
+                        { name: 'diffs/', detail: 'Dir', meta: 'Last run 30m' }
+                    ]
+                },
+                crush: {
+                    title: '.crush · Task Engine',
+                    description: 'Bash automation runner with queues, extensions, and status logs.',
+                    entries: [
+                        { path: '~/.crush/crush.toml', type: 'Config', notes: 'Task definitions' },
+                        { path: '~/.crush/scripts/', type: 'Directory', notes: 'Runnable scripts' },
+                        { path: '~/.crush/queue/', type: 'Directory', notes: 'Pending jobs' },
+                        { path: '~/.crush/extensions/', type: 'Directory', notes: 'Plugin registry' }
+                    ],
+                    icons: [
+                        { name: 'crush.toml', detail: 'Config', meta: '8 workflows' },
+                        { name: 'scripts/', detail: 'Dir', meta: '11 scripts' },
+                        { name: 'queue/', detail: 'Dir', meta: '3 pending' }
+                    ]
+                },
+                gemini: {
+                    title: '.gemini-cli · Google AI',
+                    description: 'Gemini CLI caches, configs, transcripts, and script hooks.',
+                    entries: [
+                        { path: '~/.gemini/config.yaml', type: 'Config', notes: 'API key + model selection' },
+                        { path: '~/.gemini/cache/', type: 'Directory', notes: 'Transcript cache' },
+                        { path: '~/.gemini/logs/', type: 'Directory', notes: 'CLI history' },
+                        { path: '~/.gemini/hooks/', type: 'Directory', notes: 'Automation scripts' }
+                    ],
+                    icons: [
+                        { name: 'config.yaml', detail: 'Config', meta: 'Masked key' },
+                        { name: 'cache/', detail: 'Dir', meta: '120 MB' },
+                        { name: 'hooks/', detail: 'Dir', meta: '5 scripts' }
+                    ]
+                },
+                cloudflare: {
+                    title: 'Cloudflare Workers · Edge',
+                    description: 'wrangler.toml snapshots, KV namespaces, and Durable Objects for the edge deployment.',
+                    entries: [
+                        { path: 'wrangler.toml', type: 'Config', notes: 'Worker + KV bindings' },
+                        { path: '.cloudflare/kv.json', type: 'Manifest', notes: 'KV namespace map' },
+                        { path: '.cloudflare/do.json', type: 'Manifest', notes: 'Durable Objects mapping' }
+                    ],
+                    icons: [
+                        { name: 'Deploy log', detail: 'Workers', meta: 'Last deploy 2h ago' },
+                        { name: 'KV', detail: 'Namespace', meta: '3 stores' }
+                    ]
+                },
+                oracle: {
+                    title: 'Oracle Cloud Infrastructure',
+                    description: 'OCI CLI profile + Autonomous DB connection bundle.',
+                    entries: [
+                        { path: '.oci/config', type: 'Config', notes: 'Profile + tenancy OCID' },
+                        { path: '.oci/oci_api_key.pem', type: 'Key', notes: 'API signing key' },
+                        { path: 'db/wallet/', type: 'Directory', notes: 'ATP wallet + TNS' }
+                    ],
+                    icons: [
+                        { name: 'ATP wallet.zip', detail: 'Archive', meta: 'Synced 6h ago' }
+                    ]
+                },
+                vercel: {
+                    title: 'Vercel Edge · dashui project',
+                    description: 'Deployment metadata, environment variables, and build outputs.',
+                    entries: [
+                        { path: '.vercel/output/config.json', type: 'Config', notes: 'Edge + regions' },
+                        { path: '.vercel/project.json', type: 'Config', notes: 'Project + team id' },
+                        { path: '.vercel/env/', type: 'Directory', notes: 'Secret env values' }
+                    ],
+                    icons: [
+                        { name: 'deployment.log', detail: 'Log', meta: '18m ago' }
+                    ]
+                },
+                convex: {
+                    title: 'Convex Functions',
+                    description: 'Convex deployment config, functions, and auth bindings.',
+                    entries: [
+                        { path: 'convex.json', type: 'Config', notes: 'Project + deployment id' },
+                        { path: 'convex/functions/', type: 'Directory', notes: 'Serverless functions' },
+                        { path: 'convex/auth.config.json', type: 'Config', notes: 'Auth providers' }
+                    ],
+                    icons: [
+                        { name: 'deploy.log', detail: 'Log', meta: '45m ago' }
+                    ]
+                },
+                workos: {
+                    title: 'WorkOS · SSO & Directory Sync',
+                    description: 'WorkOS apps, organizations, and directory sync configuration.',
+                    entries: [
+                        { path: '.workos/apps.json', type: 'Manifest', notes: 'Registered apps' },
+                        { path: '.workos/orgs.json', type: 'Manifest', notes: 'Tenant directories' },
+                        { path: '.workos/secrets.env', type: 'Config', notes: 'API + webhook secrets' }
+                    ],
+                    icons: [
+                        { name: 'audit.log', detail: 'Log', meta: '1d ago' }
+                    ]
+                }
+            };
+
+            const providerData = [
+                {
+                    id: 'zhipu',
+                    name: 'Zhipu Z.ai',
+                    status: 'working',
+                    format: 'Anthropic',
+                    modelSummary: 'glm-4.6 · Anthropic shim',
+                    usage: { tokens: 1250000, limit: 10000000, cost: 0.62, period: 'Dec 1–31' },
+                    configPath: '~/.claude/providers.conf',
+                    endpoint: 'https://api.z.ai/api/anthropic',
+                    models: [
+                        { name: 'glm-4.6', latency: '380 ms', status: 'healthy' },
+                        { name: 'glm-4-lite', latency: '510 ms', status: 'warning' }
+                    ],
+                    agents: [
+                        { name: 'Gary Ops', requests: 426, latency: '420 ms', status: 'healthy' },
+                        { name: 'Sales Runner', requests: 122, latency: '610 ms', status: 'attention' }
+                    ]
+                },
+                {
+                    id: 'deepseek',
+                    name: 'DeepSeek',
+                    status: 'working',
+                    format: 'OpenAI API',
+                    modelSummary: 'deepseek-chat · json_mode',
+                    usage: { tokens: 850000, limit: 5000000, cost: 0.47, period: 'Dec 1–31' },
+                    configPath: '~/.claude/providers.conf',
+                    endpoint: 'https://api.deepseek.com/v1',
+                    models: [
+                        { name: 'deepseek-chat', latency: '280 ms', status: 'healthy' },
+                        { name: 'deepseek-reasoner', latency: '650 ms', status: 'healthy' }
+                    ],
+                    agents: [
+                        { name: 'Directory QA', requests: 88, latency: '360 ms', status: 'healthy' },
+                        { name: 'Pipeline Coach', requests: 54, latency: '802 ms', status: 'warning' }
+                    ]
+                },
+                {
+                    id: 'groq',
+                    name: 'Groq',
+                    status: 'working',
+                    format: 'OpenAI API',
+                    modelSummary: 'llama-3.3-70b · realtime',
+                    usage: { tokens: 2500000, limit: null, cost: 0.0, period: 'Free tier' },
+                    configPath: '~/.claude/providers.conf',
+                    endpoint: 'https://api.groq.com/openai/v1',
+                    models: [
+                        { name: 'llama-3.3-70b', latency: '140 ms', status: 'healthy' },
+                        { name: 'mixtral-stream', latency: '210 ms', status: 'healthy' }
+                    ],
+                    agents: [
+                        { name: 'Code Pilot', requests: 312, latency: '210 ms', status: 'healthy' },
+                        { name: 'Preview Studio', requests: 201, latency: '190 ms', status: 'healthy' }
+                    ]
+                },
+                {
+                    id: 'openrouter',
+                    name: 'OpenRouter',
+                    status: 'limited',
+                    format: 'OpenAI API',
+                    modelSummary: 'grok-4.1-fast:free',
+                    usage: { tokens: 980000, limit: 1000000, cost: 0.0, period: 'Rate limited' },
+                    configPath: '~/.claude/providers.conf',
+                    endpoint: 'https://openrouter.ai/api/v1',
+                    models: [
+                        { name: 'grok-4.1-fast:free', latency: '520 ms', status: 'warning' }
+                    ],
+                    agents: [
+                        { name: 'Ops Concierge', requests: 42, latency: '560 ms', status: 'attention' }
+                    ]
+                },
+                {
+                    id: 'oracle',
+                    name: 'Oracle Cloud',
+                    status: 'limited',
+                    format: 'OCI CLI',
+                    modelSummary: 'grok-4-fast-reasoning',
+                    usage: { tokens: 721701203, limit: 150000000, cost: 0.0, period: 'Nov 1–30 (exceeded)' },
+                    configPath: '~/.oci/config',
+                    endpoint: 'OCI Generative AI',
+                    models: [
+                        { name: 'grok-4-fast-reasoning', latency: '980 ms', status: 'danger' }
+                    ],
+                    agents: [
+                        { name: 'Compliance Bot', requests: 18, latency: '1.2 s', status: 'attention' }
+                    ]
+                },
+                {
+                    id: 'mistral',
+                    name: 'Mistral AI',
+                    status: 'failed',
+                    format: 'OpenAI API',
+                    modelSummary: 'mistral-small-latest',
+                    usage: { tokens: 0, limit: null, cost: 0.0, period: 'Invalid key' },
+                    configPath: '~/.api_keys.env',
+                    endpoint: 'https://api.mistral.ai/v1',
+                    models: [
+                        { name: 'mistral-small', latency: '--', status: 'danger' }
+                    ],
+                    agents: []
+                }
+            ];
+
+            const projectInventory = [
+                {
+                    name: 'macOS Dashboard Shell',
+                    types: ['xcode'],
+                    detection: [
+                        '~/Projects/macOS-dashboard/macOSDashboard.xcodeproj/project.pbxproj',
+                        '~/Projects/macOS-dashboard/macOSDashboard.xcworkspace/contents.xcworkspacedata',
+                        '~/Projects/macOS-dashboard/Sources/**/*.swift'
+                    ]
+                },
+                {
+                    name: 'DashUI Companion Portal',
+                    types: ['web'],
+                    detection: ['<project>/node_modules/react/', '<project>/package.json#dependencies.react']
+                },
+                {
+                    name: 'Electron Admin Console',
+                    types: ['web', 'electron'],
+                    detection: ['<project>/package.json#dependencies.electron']
+                },
+                {
+                    name: 'Telemetry Harvester',
+                    types: ['python'],
+                    detection: ['<project>/pyproject.toml', '<project>/requirements.txt']
+                }
+            ];
+
+            function statusChipClass(status) {
+                if (status === 'working') return 'success';
+                if (status === 'limited') return 'warning';
+                return 'danger';
+            }
+
+function renderProviders() {
+    const grid = document.getElementById('providerGrid');
+    if (!grid) return;
+    grid.innerHTML = providerData.map(provider => {
+        const usagePercent = provider.usage.limit ? Math.min(provider.usage.tokens / provider.usage.limit * 100, 100) : 100;
+        const statusClass = statusChipClass(provider.status);
+        return `
+            <article class="provider-card" data-provider="${provider.id}">
+                <header class="provider-card-header">
+                    <div>
+                        <div class="provider-title">${provider.name}</div>
+                        <div class="provider-subtitle">${provider.modelSummary}</div>
+                    </div>
+                    <span class="status-chip ${statusClass}">${provider.status}</span>
+                </header>
+                <div class="provider-metrics">
+                    <div class="provider-metric-row">
+                        <span>Tokens Used</span>
+                        <strong>${(provider.usage.tokens / 1_000_000).toFixed(2)}M</strong>
+                    </div>
+                    <div class="provider-progress">
+                        <div class="progress-fill" style="width:${usagePercent}%"></div>
+                    </div>
+                    <div class="provider-metric-row" style="font-size:11px;">
+                        <span>${provider.usage.period}</span>
+                        <span>${provider.usage.limit ? `${usagePercent.toFixed(0)}% of ${(provider.usage.limit/1_000_000).toFixed(0)}M cap` : 'Unlimited'}</span>
+                    </div>
+                    <div class="provider-metric-row">
+                        <span>Cost (Est.)</span>
+                        <strong>$${provider.usage.cost.toFixed(2)}</strong>
+                    </div>
+                </div>
+                <div class="provider-footer">
+                    <button class="action-button primary" data-provider-test="${provider.id}">Test</button>
+                    <button class="action-button secondary" data-provider-logs="${provider.id}">Logs</button>
+                </div>
+                <div class="provider-config">
+                    <span>${provider.endpoint}</span>
+                    <a href="#" data-provider-config="${provider.id}">${provider.configPath}</a>
+                </div>
+            </article>
+        `;
+    }).join('');
+    document.querySelectorAll('[data-provider-test]').forEach(button => {
+        button.addEventListener('click', (event) => {
+            const id = button.getAttribute('data-provider-test');
+            alert(`Test call for ${id} would trigger here.`);
+            event.stopPropagation();
+        });
+    });
+    document.querySelectorAll('[data-provider-logs]').forEach(button => {
+        button.addEventListener('click', (event) => {
+            const id = button.getAttribute('data-provider-logs');
+            alert(`Logs view for ${id} would open here.`);
+            event.stopPropagation();
+        });
+    });
+    document.querySelectorAll('[data-provider-config]').forEach(link => {
+        link.addEventListener('click', (event) => {
+            const provider = providerData.find(p => p.id === link.getAttribute('data-provider-config'));
+            if (provider) {
+                alert(`Open config at ${provider.configPath}`);
+            }
+            event.preventDefault();
+        });
+    });
+    const lastUpdated = document.getElementById('provider-last-updated');
+    if (lastUpdated) {
+        lastUpdated.textContent = new Date().toLocaleTimeString();
+    }
+}
+
+            function computeProjectCounts() {
+                const counts = { all: projectInventory.length, xcode: 0, web: 0, python: 0, electron: 0 };
+                projectInventory.forEach(entry => {
+                    entry.types.forEach(type => {
+                        if (counts[type] !== undefined) {
+                            counts[type] += 1;
+                        }
+                    });
+                });
+                return counts;
+            }
+
+            function applyProjectCounts(counts) {
+                document.querySelectorAll('[data-counter]').forEach(counter => {
+                    const key = counter.dataset.counter;
+                    if (!key || !key.startsWith('projects-')) return;
+                    const normalized = key.replace('projects-', '');
+                    if (counts[normalized] !== undefined) {
+                        counter.textContent = counts[normalized];
+                    }
+                });
+                document.querySelectorAll('[data-kpi]').forEach(kpi => {
+                    const key = kpi.dataset.kpi;
+                    if (!key || !key.startsWith('projects-')) return;
+                    const normalized = key.replace('projects-', '');
+                    if (counts[normalized] !== undefined) {
+                        kpi.textContent = counts[normalized];
+                    }
+                });
+            }
+
+            function updateProjectCounters() {
+                const counts = computeProjectCounts();
+                applyProjectCounts(counts);
+            }
+
+            function scrollToTarget(selector) {
+                if (!selector) return;
+                const node = document.querySelector(selector);
+                if (!node) return;
+                requestAnimationFrame(() => {
+                    node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
+
+            const viewerListEl = document.getElementById('viewer-list');
+            const viewerIconsEl = document.getElementById('viewer-icons');
+            const viewerModeButtons = document.querySelectorAll('.viewer-mode');
+
+            function setViewerMode(mode) {
+                const showIcons = mode === 'icons';
+                viewerIconsEl.classList.toggle('active', showIcons);
+                viewerListEl.classList.toggle('active', !showIcons);
+                viewerModeButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+                });
+            }
+
+            function loadViewer(key) {
+                const data = workflowData[key];
+                if (!data) return;
+                const listBody = document.getElementById('viewer-table-body');
+                const iconContainer = document.getElementById('viewer-icons');
+                const placeholder = document.getElementById('viewer-placeholder');
+                const titleEl = document.getElementById('viewer-title');
+                const descEl = document.getElementById('viewer-description');
+                placeholder.style.display = 'none';
+                titleEl.textContent = data.title;
+                descEl.textContent = data.description;
+                listBody.innerHTML = '';
+                iconContainer.innerHTML = '';
+                data.entries.forEach(entry => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${entry.path}</td><td>${entry.type}</td><td>${entry.notes}</td>`;
+                    attachViewerHandlers(row, entry);
+                    listBody.appendChild(row);
+                });
+                data.icons?.forEach(icon => {
+                    const card = document.createElement('div');
+                    card.className = 'viewer-icon-card';
+                    card.innerHTML = `<strong>${icon.name}</strong><small>${icon.detail}</small><span class="viewer-icon-meta"><i class="fas fa-clock"></i>${icon.meta}</span>`;
+                    attachViewerHandlers(card, { path: icon.name, notes: icon.meta });
+                    iconContainer.appendChild(card);
+                });
+                setViewerMode('list');
+            }
+
+            // Tab navigation
+            const tabItems = document.querySelectorAll('.tab-item');
+            const tabPanels = document.querySelectorAll('.tab-panel');
+
+            function setActiveTab(tabName) {
+                if (!tabName) return;
+                tabItems.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+                tabPanels.forEach(p => p.classList.toggle('active', p.id === `${tabName}-panel`));
+            }
+
+            tabItems.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    setActiveTab(this.getAttribute('data-tab'));
+                });
+            });
+            // Sidebar navigation
+            const projectFilterSelect = document.getElementById('project-filter');
+
+            function filterProjects(filterValue) {
+                if (!projectFilterSelect) return;
+                if (filterValue) {
+                    projectFilterSelect.value = filterValue;
+                }
+                const activeFilter = projectFilterSelect.value;
+                document.querySelectorAll('.project-card').forEach(card => {
+                    if (activeFilter === 'all') {
+                        card.style.display = 'flex';
+                    } else {
+                        card.style.display = card.getAttribute('data-type') === activeFilter ? 'flex' : 'none';
+                    }
+                });
+            }
+
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+
+                    const targetTab = this.dataset.tab;
+                    if (targetTab) {
+                        setActiveTab(targetTab);
+                    }
+
+                    const filterValue = this.dataset.filter;
+                    if (filterValue) {
+                        filterProjects(filterValue);
+                        scrollToTarget('#projects-panel');
+                    }
+
+                    const systemTarget = this.getAttribute('data-systems');
+                    if (systemTarget) {
+                        setActiveTab('systems');
+                        const scrollSelector = this.dataset.scroll || `#systems-${systemTarget}`;
+                        scrollToTarget(scrollSelector);
+                        return;
+                    }
+
+                    const customScroll = this.dataset.scroll;
+                    if (customScroll) {
+                        scrollToTarget(customScroll);
+                    }
+                });
+            });
+            // Project filtering
+            projectFilterSelect?.addEventListener('change', function() {
+                filterProjects(this.value);
+            });
+            // Search projects
+            document.getElementById('project-search').addEventListener('input', function() {
+                const term = this.value.toLowerCase();
+                document.querySelectorAll('.project-card').forEach(card => {
+                    const title = card.querySelector('.project-title').textContent.toLowerCase();
+                    const type = card.querySelector('.project-type-badge').textContent.toLowerCase();
+                    const desc = card.querySelector('.project-description').textContent.toLowerCase();
+                    card.style.display = (title.includes(term) || type.includes(term) || desc.includes(term)) ? 'flex' : 'none';
+                });
+            });
+            // Scan button
+            document.getElementById('scan-button').addEventListener('click', function() {
+                const btn = this;
+                const original = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Scanning...</span>';
+                btn.disabled = true;
+                setTimeout(() => {
+                    btn.innerHTML = original;
+                    btn.disabled = false;
+                    alert('Projects scanned successfully!');
+                }, 2000);
+            });
+            // Window controls
+            document.querySelectorAll('.window-control').forEach(control => {
+                control.addEventListener('click', () => {
+                    alert('This would perform window control in a real app.');
+                });
+            });
+            // Documentation search
+            document.getElementById('docs-search').addEventListener('input', function() {
+                const term = this.value.toLowerCase();
+                document.querySelectorAll('.doc-card').forEach(card => {
+                    const title = card.querySelector('.doc-title').textContent.toLowerCase();
+                    const meta = card.querySelector('.doc-meta').textContent.toLowerCase();
+                    card.style.display = (title.includes(term) || meta.includes(term)) ? 'flex' : 'none';
+                });
+            });
+            // Sorting projects
+            document.getElementById('sort-select').addEventListener('change', function() {
+                const sortBy = this.value;
+                const container = document.querySelector('.project-grid');
+                const items = Array.from(container.children);
+                items.sort((a, b) => {
+                    if (sortBy === 'name') {
+                        return a.querySelector('.project-title').textContent.localeCompare(b.querySelector('.project-title').textContent);
+                    } else if (sortBy === 'type') {
+                        return a.querySelector('.project-type-badge').textContent.localeCompare(b.querySelector('.project-type-badge').textContent);
+                    } else if (sortBy === 'completion') {
+                        const aVal = parseInt(a.querySelector('.progress-value').textContent);
+                        const bVal = parseInt(b.querySelector('.progress-value').textContent);
+                        return bVal - aVal;
+                    } else if (sortBy === 'modified') {
+                        // Simplified comparison
+                        return 0;
+                    }
+                });
+                items.forEach(item => container.appendChild(item));
+            });
+
+            // Command palette
+            const paletteOverlay = document.getElementById('palette-overlay');
+            const paletteToggle = document.getElementById('palette-toggle');
+            const paletteSearch = document.getElementById('palette-search');
+            function openPalette() {
+                paletteOverlay.classList.add('active');
+                paletteOverlay.setAttribute('aria-hidden', 'false');
+                paletteSearch.value = '';
+                paletteSearch.focus();
+            }
+            function closePalette() {
+                paletteOverlay.classList.remove('active');
+                paletteOverlay.setAttribute('aria-hidden', 'true');
+            }
+            paletteToggle.addEventListener('click', openPalette);
+            paletteOverlay.addEventListener('click', (e) => {
+                if (e.target === paletteOverlay) {
+                    closePalette();
+                }
+            });
+            document.addEventListener('keydown', (event) => {
+                if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                    event.preventDefault();
+                    openPalette();
+                }
+                if (event.key === 'Escape') {
+                    closePalette();
+                }
+            });
+            paletteSearch.addEventListener('input', function() {
+                const term = this.value.toLowerCase();
+                document.querySelectorAll('.palette-item').forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(term) ? 'flex' : 'none';
+                });
+            });
+            document.querySelectorAll('.palette-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const workflow = item.getAttribute('data-workflow');
+                    loadViewer(workflow);
+                    closePalette();
+                });
+            });
+            // Workflow buttons inside cards
+            document.querySelectorAll('.workflow-button').forEach(button => {
+                const workflowKey = button.getAttribute('data-workflow');
+                if (!workflowKey) return;
+                button.addEventListener('click', () => {
+                    loadViewer(workflowKey);
+                });
+            });
+            // Agent cards trigger viewer in icon mode
+            document.querySelectorAll('.agent-card').forEach(card => {
+                const key = card.getAttribute('data-agent');
+                if (!key) return;
+                function trigger() {
+                    loadViewer(key);
+                    setViewerMode('icons');
+                }
+                card.addEventListener('click', trigger);
+                card.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        trigger();
+                    }
+                });
+            });
+            // Viewer mode toggle buttons
+            viewerModeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.getAttribute('data-mode');
+                    setViewerMode(mode);
+                });
+            });
+
+            document.querySelectorAll('.quick-view-button').forEach(button => {
+                const provider = button.getAttribute('data-provider');
+                if (!provider) return;
+                button.addEventListener('click', () => {
+                    loadViewer(provider);
+                    setViewerMode('list');
+                });
+            });
+
+            // Timeline scrubber mock
+            const scrubberThumb = document.getElementById('scrubber-thumb');
+            const scrubberTrack = document.getElementById('scrubber-track');
+            const scrubberPill = document.getElementById('scrubber-pill');
+            const scrubberDates = ['Jun 05', 'Jun 04', 'Jun 03', 'Jun 02', 'Jun 01'];
+            const scrubberCounts = [5, 2, 4, 3, 1];
+            let isDragging = false;
+            function updateScrubber(positionRatio) {
+                const clamped = Math.min(Math.max(positionRatio, 0), 1);
+                const offset = clamped * 100;
+                scrubberThumb.style.top = `${offset}%`;
+                scrubberPill.style.top = `${offset}%`;
+                const index = Math.min(scrubberDates.length - 1, Math.max(0, Math.round((1 - clamped) * (scrubberDates.length - 1))));
+                scrubberPill.querySelector('strong').textContent = scrubberDates[index];
+                scrubberPill.querySelector('span').textContent = `${scrubberCounts[index]} events`;
+            }
+            scrubberThumb?.addEventListener('mousedown', (event) => {
+                isDragging = true;
+                event.preventDefault();
+            });
+            document.addEventListener('mousemove', (event) => {
+                if (!isDragging || !scrubberTrack) return;
+                const rect = scrubberTrack.getBoundingClientRect();
+                const ratio = (event.clientY - rect.top) / rect.height;
+                updateScrubber(ratio);
+            });
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // Viewer selection + context menu
+            const contextMenu = document.getElementById('viewer-context-menu');
+            let currentSelectionData = null;
+            function setSelection(element, entry) {
+                document.querySelectorAll('.viewer-selectable').forEach(el => el.classList.remove('selected'));
+                element.classList.add('selected');
+                currentSelectionData = entry;
+            }
+            function showContextMenu(x, y) {
+                contextMenu.style.display = 'flex';
+                contextMenu.style.left = `${x}px`;
+                contextMenu.style.top = `${y}px`;
+                contextMenu.setAttribute('aria-hidden', 'false');
+            }
+            function hideContextMenu() {
+                contextMenu.style.display = 'none';
+                contextMenu.setAttribute('aria-hidden', 'true');
+            }
+            document.addEventListener('click', (event) => {
+                if (!contextMenu.contains(event.target)) {
+                    hideContextMenu();
+                }
+            });
+            function attachViewerHandlers(element, entry) {
+                element.classList.add('viewer-selectable');
+                element.addEventListener('click', () => {
+                    hideContextMenu();
+                    setSelection(element, entry);
+                });
+                element.addEventListener('contextmenu', (event) => {
+                    event.preventDefault();
+                    setSelection(element, entry);
+                    showContextMenu(event.clientX, event.clientY);
+                });
+            }
+            document.querySelectorAll('#viewer-context-menu [data-action]').forEach(button => {
+                button.addEventListener('click', () => {
+                    if (!currentSelectionData) {
+                        hideContextMenu();
+                        return;
+                    }
+                    const action = button.getAttribute('data-action');
+                    if (action === 'copy-path') {
+                        navigator.clipboard?.writeText(currentSelectionData.path);
+                    } else if (action === 'copy-command') {
+                        navigator.clipboard?.writeText(`open "${currentSelectionData.path}"`);
+                    } else if (action === 'open') {
+                        alert(`Would open ${currentSelectionData.path}`);
+                    } else if (action === 'reveal') {
+                        alert(`Would reveal ${currentSelectionData.path} in Finder`);
+                    } else if (action === 'delete') {
+                        alert(`Would prompt to delete ${currentSelectionData.path}`);
+                    } else if (action === 'info') {
+                        alert(`${currentSelectionData.path}\n${currentSelectionData.notes || ''}`);
+                    }
+                    hideContextMenu();
+                });
+            });
+
+            // System info panel mock data
+            const metrics = {
+                ssd: { value: 62, unit: '%', label: 'SSD' },
+                ram: { value: 1.2, unit: 'GB', label: 'RAM', threshold: 1.5, alertIcon: 'fas fa-memory' },
+                ports: { value: 1, unit: 'issues', label: 'Vulnerabilities', threshold: 4, alertIcon: 'fas fa-bug' }
+            };
+            const netSpeeds = {
+                up: { value: 420, unit: 'Mbps' },
+                down: { value: 610, unit: 'Mbps' }
+            };
+
+            function formatMetricValue(value, unit) {
+                if (unit === '%') return `${value}%`;
+                if (unit === 'issues') return value === 1 ? '1 issue' : `${value} issues`;
+                return `${value} ${unit}`;
+            }
+
+            function updateMetric(key, value) {
+                const metricCard = document.querySelector(`.system-metric[data-metric="${key}"]`);
+                if (!metricCard) return;
+                const valueEl = metricCard.querySelector(`[data-value="${key}"]`);
+                const config = metrics[key];
+                valueEl.textContent = formatMetricValue(value, config.unit);
+                const threshold = metricCard.dataset.threshold ? parseFloat(metricCard.dataset.threshold) : null;
+                const isAlert = threshold !== null && value >= threshold;
+                metricCard.classList.toggle('alert', !!isAlert);
+                if (isAlert) {
+                    const label = config.label || key.toUpperCase();
+                    pushAlert({ message: `${label} threshold exceeded`, severity: 'high', icon: config.alertIcon || 'fas fa-exclamation-circle' });
+                }
+            }
+
+            function updateNetIndicators(upValue, downValue) {
+                const upEl = document.querySelector('[data-net="up"]');
+                const downEl = document.querySelector('[data-net="down"]');
+                if (upEl) upEl.textContent = `${upValue} ${netSpeeds.up.unit}`;
+                if (downEl) downEl.textContent = `${downValue} ${netSpeeds.down.unit}`;
+                const downChip = downEl?.closest('.net-indicator');
+                if (downChip) {
+                    downChip.classList.toggle('alert', downValue > 800);
+                }
+            }
+
+            function pushAlert(alert) {
+                const container = document.getElementById('system-alert-chips');
+                if (!container) return;
+                if (alert.append === false) {
+                    container.innerHTML = '';
+                }
+                const chip = document.createElement('div');
+                chip.className = `alert-chip severity-${alert.severity || 'medium'}`;
+                chip.innerHTML = `<i class="${alert.icon || 'fas fa-exclamation-circle'}"></i>${alert.message}`;
+                container.appendChild(chip);
+            }
+
+            function seedSystemPanel() {
+                pushAlert({ message: 'All processes nominal', severity: 'low', icon: 'fas fa-check-circle', append: false });
+                Object.entries(metrics).forEach(([key, data]) => updateMetric(key, data.value));
+                updateNetIndicators(netSpeeds.up.value, netSpeeds.down.value);
+                // Simulated network spike for demo
+                setTimeout(() => {
+                    netSpeeds.down.value = 920;
+                    updateNetIndicators(netSpeeds.up.value, netSpeeds.down.value);
+                    pushAlert({ message: 'Download spike detected', severity: 'medium', icon: 'fas fa-wave-square' });
+                }, 2500);
+                // RAM over-threshold alert
+                setTimeout(() => {
+                    metrics.ram.value = 1.7;
+                    updateMetric('ram', metrics.ram.value);
+                }, 4000);
+                // Vulnerability bump
+                setTimeout(() => {
+                    metrics.ports.value = 5;
+                    updateMetric('ports', metrics.ports.value);
+                }, 5200);
+            }
+            seedSystemPanel();
+        });
+    </script>
+</body>
+</html>
